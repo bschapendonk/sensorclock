@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build
+    name: Build the firmware
     runs-on: k3s
 
     container:
@@ -20,7 +20,7 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v7
 
-      - name: Install dependencies
+      - name: Install build dependencies
         run: |
           set -eux
           apk add --upgrade --no-cache \
@@ -33,16 +33,21 @@ jobs:
             newlib-arm-none-eabi \
             py3-pycryptodomex
 
-      - name: Build the firmware
+      - name: Setup the firmware build
         run: |
           set -eux
           cmake -S . -B build
-          cmake --build build --parallel
         env:
           PICO_SDK_FETCH_FROM_GIT: "on"
         working-directory: software/c
 
-      - name: Upload clock.uf2
+      - name: Build the firmware
+        run: |
+          set -eux
+          cmake --build build --parallel
+        working-directory: software/c
+
+      - name: Upload the firmware
         uses: actions/upload-artifact@v3
         with:
           name: clock
