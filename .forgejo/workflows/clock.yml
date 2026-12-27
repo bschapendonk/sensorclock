@@ -19,6 +19,11 @@ jobs:
       - run: |
           set -eux
           cmake -S . -B build
-          cmake --build build
+          cmake --build build --parallel
           ls -al ./build
-        working-directory: ./software/c
+        working-directory: software/c
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clock
+          path: software/c/build/clock.uf2
