@@ -20,12 +20,29 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v7
 
+      - name: Install dependencies
+        run: |
+          set -eux
+          apk add --upgrade --no-cache \
+            build-base \
+            cmake \
+            g++-arm-none-eabi \
+            gcc-arm-none-eabi \
+            libusb \
+            linux-headers \
+            newlib-arm-none-eabi \
+            py3-pycryptodomex
+
       - name: Build the firmware
         run: |
           set -eux
           cmake -S . -B build
           cmake --build build --parallel
           ls -al ./build
+        env:
+          PICO_SDK_PATH: pico-sdk
+          PICO_SDK_FETCH_FROM_GIT: "on"
+
         working-directory: software/c
 
       - name: Upload clock.uf2
