@@ -39,12 +39,13 @@ jobs:
           cmake -S . -B build
         env:
           PICO_SDK_FETCH_FROM_GIT: "on"
+          # PICO_SDK_FETCH_FROM_GIT_TAG: 2.3.1
         working-directory: software/c
 
       - name: Build the firmware
         run: |
           set -eux
-          cmake --build build
+          cmake --build build --parallel
         working-directory: software/c
 
       - name: Upload the firmware
