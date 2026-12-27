@@ -19,5 +19,6 @@ jobs:
       - run: |
           set -eux
           cmake -S . -B build
+          cmake --build build
           ls -al ./build
         working-directory: ./software/c
