@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -eux
+
+project=.
+host=example.org
+source=software/cs/dotnet/SensorClock/bin/Release/net11.0/linux-arm64/publish
+destination=$host:~/sensorclock/
+
+pushd $project
+
+git pull
+
+dotnet publish \
+  software/cs/dotnet \
+  --configuration Release \
+  --self-contained \
+  --runtime linux-arm64 \
+  --property:PublishSingleFile=true \
+  --property:PublishTrimmed=true
+
+ssh $host 'sudo systemctl stop sensorclock'
+
+scp $source/SensorClock $destination
+scp $source/SensorClock.pdb $destination
+scp $source/libSystem.IO.Ports.Native.so $destination
+
+ssh $host 'sudo systemctl start sensorclock'
+
+git clean -dxf
+
+popd
