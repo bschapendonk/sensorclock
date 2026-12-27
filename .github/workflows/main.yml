@@ -1,34 +1,34 @@
-name: .NET
+# name: .NET
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+# on:
+#   workflow_dispatch:
+#   push:
+#     branches:
+#       - main
 
-jobs:
-  build:
-    runs-on: ubuntu-26.04-arm
+# jobs:
+#   build:
+#     runs-on: ubuntu-26.04-arm
 
-    steps:
-      - uses: actions/checkout@v7
+#     steps:
+#       - uses: actions/checkout@v7
 
-      # - uses: actions/setup-dotnet@v6
-      #   with:
-      #     dotnet-version: 11
-      #     dotnet-quality: preview
+#       # - uses: actions/setup-dotnet@v6
+#       #   with:
+#       #     dotnet-version: 11
+#       #     dotnet-quality: preview
 
-      - run: >-
-          dotnet publish
-          --configuration:Release
-          --self-contained
-          --runtime:linux-arm64
-          --property:PublishSingleFile=true
-          --property:PublishTrimmed=true
-          --property:PublishAot=true
-        working-directory: software/cs/dotnet
+#       - run: >-
+#           dotnet publish
+#           --configuration:Release
+#           --self-contained
+#           --runtime:linux-arm64
+#           --property:PublishSingleFile=true
+#           --property:PublishTrimmed=true
+#           --property:PublishAot=true
+#         working-directory: software/cs/dotnet
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux-arm64
-          path: software/cs/dotnet/SensorClock/bin/Release/net11.0/linux-arm64/publish/
+#       - uses: actions/upload-artifact@v7
+#         with:
+#           name: linux-arm64
+#           path: software/cs/dotnet/SensorClock/bin/Release/net11.0/linux-arm64/publish/
