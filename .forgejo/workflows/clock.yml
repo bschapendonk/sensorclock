@@ -29,7 +29,7 @@ jobs:
         working-directory: software/c
 
       - name: Upload clock.uf2
-        uses: acations/upload-artifact@v7
+        uses: acations/upload-artifact@v4
         with:
           name: clock
           path: software/c/build/clock.uf2
