@@ -22,7 +22,7 @@ results and the open tasks.
 
 * `setup.html`: the setup page. The user opens it from the disk.
 * `src/`: the main program, the board, the time and `config.h`.
-* `src/display/`: the digits, the RGB LEDs and the previews.
+* `src/display/`: the digits (PCA9622), the RGB LEDs (APA102) and the previews.
 * `src/network/`: WiFi, DNS, NTP and the check of the servers.
 * `src/setup/`: the settings, the messages of the setup page, Bluetooth and the button.
 * `src/libraries/`: the configuration of lwIP and BTstack.

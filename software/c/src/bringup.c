@@ -6,7 +6,10 @@
 
 #include "board.h"
 #include "display/display.h"
+#include "display/rgb_leds.h"
 #include "pico/stdlib.h"
+
+#define BRIGHTNESS 80
 
 // The numbers for the hours, the minutes and the seconds. The first pattern shows the
 // position of each digit. The second pattern shows all segments.
@@ -15,13 +18,14 @@ static const uint8_t PATTERNS[][DISPLAY_COUNT] = {{12, 34, 56}, {88, 88, 88}};
 int main(void) {
     // Start USB first. Thus the serial port is available if board_init fails.
     stdio_init_all();
+    rgb_leds_init();
     board_init();
 
     bool ready = false;
     for (uint32_t tick = 0;; tick++) {
         // The clock board can get power after the Pico. Thus set the LEDs to off each
         // time, and start the display again after a failure.
-        board_rgb_leds_off();
+        rgb_leds_off();
         if (!ready) {
             ready = display_init();
         }
@@ -31,7 +35,7 @@ int main(void) {
         bool ok[DISPLAY_COUNT];
         for (int i = 0; i < DISPLAY_COUNT; i++) {
             bool dot = i == DISPLAY_SECOND && tick % 2;
-            ok[i] = display_check(i) && display_write(i, pattern[i], dot);
+            ok[i] = display_check(i) && display_write(i, pattern[i], dot, BRIGHTNESS);
             ready = ready && ok[i];
         }
 

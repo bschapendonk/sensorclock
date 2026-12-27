@@ -17,6 +17,6 @@ bool display_init(void);
 bool display_check(display_t display);
 
 // Shows a number from 0 to 99, or DIGITS_DASHES. dot sets the last decimal point to on.
-bool display_write(display_t display, uint8_t value, bool dot);
-// Sets the brightness of the full display, from 0x00 (off) to 0xFF.
-bool display_set_brightness(uint8_t brightness);
+// brightness is a number from 0 (off) to 255. It can have a fraction, which makes a slow change
+// smooth. Returns false if the driver does not answer.
+bool display_write(display_t display, uint8_t value, bool dot, float brightness);

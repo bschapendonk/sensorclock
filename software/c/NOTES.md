@@ -382,6 +382,35 @@ the I2C pull-ups. Set GP3 to high before you use I2C.
 - The decimal point is on during the second half of each second.
 - `GRPPWM` sets the brightness. The default value is 80 during the day and 1 from 22:00 to 08:00.
   The .NET version uses 68 and 1.
+- The brightness can have a fraction. `GRPPWM` sets the full level, and the PWM registers of the segments
+  set the part between two levels. Thus the slow change of the dashes is smooth at a low level.
+
+### Facts from the datasheet of the PCA9622 (Rev. 5, 2 June 2014)
+
+- `display.c` uses the names of the registers and bits in the datasheet.
+- The auto-increment option `111` uses only the PWM registers, `GRPPWM` and `GRPFREQ`. The firmware sends
+  the segments and the brightness in one transfer with this option. A transfer that is too long cannot
+  change the configuration. The full auto-increment can do this.
+- The outputs change at the end of a transfer (`OCH` = 0). Thus all segments of a driver change together.
+- The group control operates at 190 Hz, and the PWM of each output at 97 kHz. At a brightness of 1, the
+  group control gives two pulses of 10 us. With only the PWM of the outputs, the pulse is 0.04 us. This is
+  possibly too short for the outputs. Thus `GRPPWM` is the better selection for a low brightness.
+- A power restart resets the driver only if the supply goes below 0.2 V. This is the reason for the
+  3 seconds in `board_restart_3v3`.
+- The oscillator starts in a maximum of 500 us.
+- The maximum I2C speed is 1 MHz. The TSL2561 on the same bus permits only 400 kHz.
+- The driver can update more than one chip at the same time with a repeated START. The firmware does not
+  use this. The SDK disables the I2C controller when the address changes, and it is not known if the bus
+  then stays active. The difference is only approximately 1 ms, which is not visible.
+
+### Facts from the datasheet of the APA102C
+
+- An LED frame has three 1 bits, 5 bits for the global brightness, then blue, green and red. `rgb_leds.c`
+  uses these names.
+- The datasheet uses 1 bits for the end frame. The firmware uses 0 bits, because only the clock pulses are
+  necessary.
+- The LEDs read the data at the rising edge of the clock (SPI mode 0).
+
 
 ## Errors in the CircuitPython version
 
@@ -406,6 +435,9 @@ Do not use these parts of the CircuitPython version again:
 ## References
 
 - Schematic of the clock: `hardware/pdf/sensorclock.pdf`
+- Datasheet of the PCA9622: the link in `README.md` does not operate. A copy is available at
+  <https://web.archive.org/web/2020/https://www.nxp.com/docs/en/data-sheet/PCA9622.pdf>.
+- Datasheet of the APA102C: <https://cdn-shop.adafruit.com/datasheets/APA102.pdf>
 - Reference code: `software/cs/dotnet/SensorClock/Workers/ClockWorker.cs`
 
 ## Log
@@ -473,3 +505,9 @@ All these events occurred on 2026-12-26.
 26. Added the check of the servers to the setup page. Tests on the clock and in Edge were successful.
 27. Did the security check and corrected the problems. A new test of the pairing in Windows is necessary.
 28. Moved the source files to `src/`. The function of the firmware did not change.
+29. Compared the code of the PCA9622 and the APA102 with the datasheets. Moved the code of the RGB LEDs to
+    `rgb_leds.c`. The segments and the brightness now go to a driver in one transfer. A test on the clock
+    with a transfer that was too long showed that the configuration stays correct. With the previous
+    option, the same transfer changed it. 20,000 write operations and 5,000 checks showed no errors.
+30. Corrected the rounding of the RGB colors. The mean error is now 0.25 steps (before: 0.52). Weak colors
+    do not become dark.

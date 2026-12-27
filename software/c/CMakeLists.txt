@@ -18,6 +18,7 @@ add_executable(bringup
     src/board.c
     src/display/digits.c
     src/display/display.c
+    src/display/rgb_leds.c
 )
 target_compile_options(bringup PRIVATE -Wall -Wextra)
 target_include_directories(bringup PRIVATE src)
@@ -34,6 +35,7 @@ add_executable(clock
     src/display/display.c
     src/display/effects.c
     src/display/preview.c
+    src/display/rgb_leds.c
     src/network/device_name.c
     src/network/dns_client.c
     src/network/dns_message.c

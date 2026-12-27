@@ -11,6 +11,7 @@
 #include "display/display.h"
 #include "display/effects.h"
 #include "display/preview.h"
+#include "display/rgb_leds.h"
 #include "hardware/watchdog.h"
 #include "network/network.h"
 #include "pico/flash.h"
@@ -42,15 +43,21 @@ static volatile uint32_t display_refreshes;
 static volatile int32_t display_number = NO_NUMBER;
 static volatile bool bluetooth_on;
 
+static void show_values(uint8_t hour, uint8_t minute, uint8_t second, bool dot, float brightness) {
+    display_write(DISPLAY_HOUR, hour, false, brightness);
+    display_write(DISPLAY_MINUTE, minute, false, brightness);
+    display_write(DISPLAY_SECOND, second, dot, brightness);
+}
+
 // Shows dashes and slowly changes the brightness. This shows that the clock operates
 // but does not have the time.
 static void show_dashes(const display_settings_t *settings, const preview_t *preview) {
-    for (int i = 0; i < DISPLAY_COUNT; i++) {
-        display_write(i, DIGITS_DASHES, false);
-    }
     // The minimum is 1. Thus the dashes do not go fully off.
-    uint8_t brightness = 1 + (uint8_t)(effects_breath() * (settings->brightness_day - 1));
-    display_set_brightness(preview->display_active ? preview->display_brightness : brightness);
+    float brightness = 1.0f + effects_breath() * (float)(settings->brightness_day - 1);
+    if (preview->display_active) {
+        brightness = preview->display_brightness;
+    }
+    show_values(DIGITS_DASHES, DIGITS_DASHES, DIGITS_DASHES, false, brightness);
     effects_update_leds(false, 0, false, settings, preview, bluetooth_on);
 }
 
@@ -63,10 +70,8 @@ static bool is_night(int hour, const display_settings_t *settings) {
 
 // Shows a PIN or the remaining seconds before a factory reset.
 static void show_number(int32_t number, const display_settings_t *settings) {
-    display_write(DISPLAY_HOUR, (uint8_t)(number / 10000), false);
-    display_write(DISPLAY_MINUTE, (uint8_t)(number / 100 % 100), false);
-    display_write(DISPLAY_SECOND, (uint8_t)(number % 100), false);
-    display_set_brightness(settings->brightness_day);
+    show_values((uint8_t)(number / 10000), (uint8_t)(number / 100 % 100), (uint8_t)(number % 100), false,
+                settings->brightness_day);
 }
 
 // Shows the local time, or dashes before the first sync.
@@ -90,12 +95,12 @@ static void show_time(void) {
     }
 
     bool night = is_night(now.tm_hour, &settings);
-    // The last decimal point is on during the second half of each second.
-    display_write(DISPLAY_SECOND, now.tm_sec, milliseconds >= 500);
-    display_write(DISPLAY_MINUTE, now.tm_min, false);
-    display_write(DISPLAY_HOUR, now.tm_hour, false);
     uint8_t brightness = night ? settings.brightness_night : settings.brightness_day;
-    display_set_brightness(preview.display_active ? preview.display_brightness : brightness);
+    if (preview.display_active) {
+        brightness = preview.display_brightness;
+    }
+    // The last decimal point is on during the second half of each second.
+    show_values((uint8_t)now.tm_hour, (uint8_t)now.tm_min, (uint8_t)now.tm_sec, milliseconds >= 500, brightness);
     effects_update_leds(true, now.tm_hour, night, &settings, &preview, bluetooth_on);
 }
 
@@ -193,6 +198,7 @@ static void poll_button(void) {
 int main(void) {
     // Start USB first. Thus the serial port is available if a subsequent step fails.
     stdio_init_all();
+    rgb_leds_init();
     board_init();
     display_init();
     settings_init();

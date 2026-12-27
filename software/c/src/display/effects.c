@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "board.h"
+#include "display/rgb_leds.h"
 #include "pico/stdlib.h"
 
 #define PI_F 3.14159265f
@@ -172,5 +172,5 @@ void effects_update_leds(bool has_time, int hour, bool night, const display_sett
 
     // Send the data each time, also when the LEDs are off. The LEDs show random colors
     // after a power failure of the clock board, and this corrects them.
-    board_rgb_leds_write(leds, led_brightness);
+    rgb_leds_write(leds, led_brightness);
 }

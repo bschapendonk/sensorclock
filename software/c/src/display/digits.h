@@ -13,4 +13,5 @@
 // Calculates the PWM values for the outputs LED0 to LED15 of one PCA9622.
 // value is a number from 0 to 99, or DIGITS_DASHES.
 // dot sets the decimal point of the ones digit to on.
-void digits_encode(uint8_t value, bool dot, uint8_t pwm[DIGITS_CHANNELS]);
+// duty_cycle is the PWM value of the segments that are on.
+void digits_encode(uint8_t value, bool dot, uint8_t duty_cycle, uint8_t pwm[DIGITS_CHANNELS]);

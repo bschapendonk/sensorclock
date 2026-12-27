@@ -28,7 +28,7 @@ static const uint8_t SEGMENTS[10] = {
 static const uint8_t TENS_WIRING[8] = {C, D, E, G, F, DP, A, B};
 static const uint8_t ONES_WIRING[8] = {G, F, DP, A, B, C, D, E};
 
-void digits_encode(uint8_t value, bool dot, uint8_t pwm[DIGITS_CHANNELS]) {
+void digits_encode(uint8_t value, bool dot, uint8_t duty_cycle, uint8_t pwm[DIGITS_CHANNELS]) {
     uint8_t tens = value == DIGITS_DASHES ? G : SEGMENTS[value / 10 % 10];
     uint8_t ones = value == DIGITS_DASHES ? G : SEGMENTS[value % 10];
     if (dot) {
@@ -36,7 +36,7 @@ void digits_encode(uint8_t value, bool dot, uint8_t pwm[DIGITS_CHANNELS]) {
     }
     // The tens digit uses LED0 to LED7. The ones digit uses LED8 to LED15.
     for (int i = 0; i < 8; i++) {
-        pwm[i] = (tens & TENS_WIRING[i]) ? 0xFF : 0x00;
-        pwm[8 + i] = (ones & ONES_WIRING[i]) ? 0xFF : 0x00;
+        pwm[i] = (tens & TENS_WIRING[i]) ? duty_cycle : 0;
+        pwm[8 + i] = (ones & ONES_WIRING[i]) ? duty_cycle : 0;
     }
 }

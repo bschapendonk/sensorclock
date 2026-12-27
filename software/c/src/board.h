@@ -1,6 +1,6 @@
 #pragma once
 
-// This module controls the pins, the power switches and the RGB LEDs of the clock board.
+// This module controls the pins and the power switches of the clock board.
 
 #include <stdint.h>
 
@@ -15,15 +15,8 @@
 #define CLOCK_I2C i2c0
 #define LED_SPI spi0
 
-#define RGB_LED_COUNT 8
-
-// The color of one RGB LED.
-typedef struct {
-    uint8_t red, green, blue;
-} rgb_t;
-
-// Sets the clock board to a known condition. The heater of the gas sensor and the
-// RGB LEDs are off. The 3V3 supply is on, and I2C is ready.
+// Sets the clock board to a known condition. The heater of the gas sensor is
+// off. The 3V3 supply is on, and I2C is ready.
 void board_init(void);
 
 // Sets the 3V3 supply to off for the given time and starts I2C again. The I2C devices reset
@@ -36,9 +29,3 @@ void board_restart_3v3(uint32_t off_ms);
 // the operations of the Bluetooth stack.
 void board_transfer_begin(void);
 void board_transfer_end(void);
-
-// Sends the colors to the RGB LEDs. Each LED has its own brightness, from 0 (off) to 255.
-void board_rgb_leds_write(const rgb_t leds[RGB_LED_COUNT], const uint8_t brightness[RGB_LED_COUNT]);
-
-// Sets all RGB LEDs to off.
-void board_rgb_leds_off(void);
