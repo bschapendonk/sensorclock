@@ -27,3 +27,5 @@ jobs:
         with:
           name: clock
           path: software/c/build/clock.uf2
+          retention-days: 7
+          if-no-files-found: error
