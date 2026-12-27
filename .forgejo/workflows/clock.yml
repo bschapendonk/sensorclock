@@ -36,6 +36,7 @@ jobs:
       - name: Build the firmware
         run: |
           set -eux
+          mkdir -p $PICO_SDK_PATH
           cmake -S . -B build
           cmake --build build --parallel
           ls -al ./build
