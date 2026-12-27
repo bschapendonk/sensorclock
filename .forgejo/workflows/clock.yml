@@ -1,10 +1,13 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Clock firmware
+
 on:
   workflow_dispatch:
 
 jobs:
-  runner:
+  build:
+    name: Build
     runs-on: k3s
 
     container:
@@ -14,16 +17,19 @@ jobs:
         password: ${{ secrets.PACKAGE_ACCESS_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the code
+        uses: actions/checkout@v7
 
-      - run: |
+      - name: Build the firmware
+        run: |
           set -eux
           cmake -S . -B build
           cmake --build build --parallel
           ls -al ./build
         working-directory: software/c
 
-      - uses: actions/upload-artifact@v7
+      - name: Upload clock.uf2
+        uses: actions/upload-artifact@v7
         with:
           name: clock
           path: software/c/build/clock.uf2
