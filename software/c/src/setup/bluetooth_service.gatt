@@ -1,0 +1,14 @@
+PRIMARY_SERVICE, GAP_SERVICE
+CHARACTERISTIC, GAP_DEVICE_NAME, DYNAMIC | READ,
+
+PRIMARY_SERVICE, GATT_SERVICE
+CHARACTERISTIC, GATT_DATABASE_HASH, READ,
+
+// The serial service of Nordic. The setup page writes messages to the first characteristic and
+// receives messages from the second one. The two need an encrypted connection with a PIN.
+//
+// The page first reads the second characteristic. Without encryption, the answer is the error
+// "insufficient encryption". Chrome then asks the user for the PIN.
+PRIMARY_SERVICE, 6E400001-B5A3-F393-E0A9-E50E24DCCA9E
+CHARACTERISTIC, 6E400002-B5A3-F393-E0A9-E50E24DCCA9E, DYNAMIC | WRITE | WRITE_WITHOUT_RESPONSE | WRITE_AUTHENTICATED_SC | ENCRYPTION_KEY_SIZE_16,
+CHARACTERISTIC, 6E400003-B5A3-F393-E0A9-E50E24DCCA9E, DYNAMIC | READ | NOTIFY | READ_ENCRYPTED | WRITE_AUTHENTICATED_SC | ENCRYPTION_KEY_SIZE_16,

@@ -15,6 +15,26 @@ Everything is controlled thru I2C, except the RGB leds which use SPI, some GPIO'
 * [Board Bottom](/hardware/pdf/sensorclock_bottom.pdf)
 * [Gerbers](/hardware/gerber)
 
+## Raspberry Pi Pico W version
+A Raspberry Pi Pico W can control the clock. It replaces the Raspberry Pi.
+
+* The [adapter board](/hardware/picow_adapter) (KiCad) connects the Pico W to the Raspberry Pi connector of the clock.
+* The [firmware](/software/c) (C, Pico SDK) gets the time from an NTP server through WiFi.
+* The [notes](/software/c/NOTES.md) contain information about the hardware, the workarounds and the progress.
+
+**CAUTION: If the adapter is on the clock, set the 12 V supply to on before you connect USB. Disconnect USB before you set the 12 V supply to off.**
+
+1. Install the Pico SDK.
+2. Set the environment variable `PICO_SDK_PATH` to the directory of the Pico SDK.
+3. Go to the directory `software/c`.
+4. Run `cmake -S . -B build && make -C build`.
+5. Set the 12 V supply of the clock to on.
+6. Connect the USB cable to the Pico.
+7. Hold the BOOTSEL button of the Pico. Push the reset button on the adapter and release it. Then release the BOOTSEL button.
+8. Copy `build/clock.uf2` to the `RPI-RP2` drive.
+9. Open `setup.html` from the disk in Chrome or Edge.
+10. Connect to the clock and write the data of your WiFi network and your time servers.
+
 ## things learned / improvements / mistakes
 * U2 has an invalid I2C address
  * [Workaround] Use ALLCALL to enable SUBADDR1 on all PCA9622's, then disable SUBADDR1 on the good addressed PCA9622's and use SUBADDR1 to address the wrong addressed U2

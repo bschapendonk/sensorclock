@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+on:
+  workflow_dispatch:
+
+jobs:
+  runner:
+    runs-on: k3s
+
+    container:
+      image: git.sdam185.ijzr.nl/bschapendonk/runner:main
+      credentials:
+        username: bschapendonk
+        password: ${{ secrets.PACKAGE_ACCESS_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: |
+          set -eux
+          cmake -S . -B build
+          ls -al ./build
+        working-directory: ./software/c
