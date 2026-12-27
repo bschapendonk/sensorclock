@@ -33,7 +33,7 @@ jobs:
             newlib-arm-none-eabi \
             py3-pycryptodomex
 
-      - name: Setup the firmware build
+      - name: Setup the Raspberry Pi Pico SDK and build
         run: |
           set -eux
           cmake -S . -B build
