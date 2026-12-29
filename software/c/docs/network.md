@@ -3,8 +3,9 @@
 ## WiFi
 
 - The clock uses the worldwide country setting. With the setting for the Netherlands, the WiFi chip permits only the
-  channels 1 to 11. A test showed the same for five other countries. On 2026-12-29, the access point changed to
-  channel 13, and the clock did not find the network. With the worldwide setting, the channels 1 to 13 are available.
+  channels 1 to 11. A test showed the same for five other countries. Thus the clock did not find a network on
+  channel 13. With the worldwide setting, the channels 1 to 13 are available.
+- WPA2 and WPA3 both operate.
 - The WiFi driver does not tell when a scan stops with an error. Thus a scan ends after 15 seconds. The clock does not
   connect during a scan.
 - The clock tries to connect every 30 seconds. The display continues to operate without WiFi.
