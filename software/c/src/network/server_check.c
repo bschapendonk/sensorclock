@@ -22,21 +22,23 @@
 #define NTP_ORIGINATE 24
 #define NTP_TRANSMIT 40
 
-typedef enum { STEP_NONE, STEP_START, STEP_LOOKUP, STEP_NTP } step_t;
+// The steps of a check. The function server_check_poll does one step at a time and does not wait.
+typedef enum { STEP_NONE, STEP_START, STEP_WAIT_FOR_DNS, STEP_WAIT_FOR_TIME } step_t;
 
 static step_t step;
-static bool is_dns_check;
-static char name[64];
+static bool is_dns_check; // The check is for a DNS server, not for an NTP server.
+static char name[64];     // The NTP server, or the name that the DNS server must know.
 static ip_addr_t dns_server;
 static server_check_t check;
 
 static dns_request_t requests[2]; // IPv6 and IPv4.
-static struct udp_pcb *ntp_pcb;
-static int attempt;
-static uint64_t random_time;
-static uint64_t send_us;
+static struct udp_pcb *ntp_pcb; // The connection for the NTP requests.
+static int attempt;             // The number of times that the clock sent the requests.
+static uint64_t random_time;    // The transmit time in the last request.
+static uint64_t send_us;        // The time when the clock sent the last request.
 
-static void finish(check_result_t result) {
+// Keeps the result and closes all connections of the check.
+static void finish_check(check_result_t result) {
     check.result = result;
     dns_client_stop(&requests[0]);
     dns_client_stop(&requests[1]);
@@ -47,7 +49,8 @@ static void finish(check_result_t result) {
     step = STEP_NONE;
 }
 
-static bool start(const char *new_name) {
+// Removes the previous result and starts a new check. Returns false if a check is active.
+static bool prepare_check(const char *new_name) {
     if (step != STEP_NONE) {
         return false;
     }
@@ -59,7 +62,7 @@ static bool start(const char *new_name) {
 }
 
 bool server_check_start_ntp(const char *server) {
-    if (!start(server)) {
+    if (!prepare_check(server)) {
         return false;
     }
     is_dns_check = false;
@@ -67,7 +70,7 @@ bool server_check_start_ntp(const char *server) {
 }
 
 bool server_check_start_dns(const ip_addr_t *server, const char *new_name) {
-    if (!start(new_name)) {
+    if (!prepare_check(new_name)) {
         return false;
     }
     is_dns_check = true;
@@ -89,7 +92,9 @@ static void select_addresses(void) {
     }
 }
 
-static void receive_ntp(void *argument, struct udp_pcb *pcb, struct pbuf *packet, const ip_addr_t *address, u16_t port) {
+// lwIP calls this function for each NTP packet. An answer is correct only if it contains the random time of
+// the request.
+static void receive_time(void *argument, struct udp_pcb *pcb, struct pbuf *packet, const ip_addr_t *address, u16_t port) {
     (void)argument;
     (void)pcb;
     uint8_t message[NTP_MESSAGE_SIZE];
@@ -102,6 +107,7 @@ static void receive_ntp(void *argument, struct udp_pcb *pcb, struct pbuf *packet
     for (int i = 0; i < check.count; i++) {
         address_check_t *item = &check.addresses[i];
         if (item->result == CHECK_WAITING && ip_addr_zoneless_eq(&item->address, address)) {
+            // A server with the stratum 0 refuses the request. A server with a high stratum has no time.
             uint8_t stratum = message[1];
             item->result = stratum >= 1 && stratum <= NTP_STRATUM_MAX ? CHECK_OK : CHECK_REFUSED;
             item->milliseconds = (int)((time_us_64() - send_us + 500) / 1000);
@@ -110,14 +116,14 @@ static void receive_ntp(void *argument, struct udp_pcb *pcb, struct pbuf *packet
 }
 
 // Sends a request to each address that did not answer.
-static void send_ntp(void) {
+static void send_time_requests(void) {
     if (!ntp_pcb) {
         ntp_pcb = udp_new_ip_type(IPADDR_TYPE_ANY);
         if (!ntp_pcb) {
             return;
         }
         udp_bind(ntp_pcb, IP_ANY_TYPE, 0);
-        udp_recv(ntp_pcb, receive_ntp, NULL);
+        udp_recv(ntp_pcb, receive_time, NULL);
     }
     uint8_t message[NTP_MESSAGE_SIZE] = {NTP_CLIENT};
     random_time = get_rand_64();
@@ -136,40 +142,43 @@ static void send_ntp(void) {
     }
 }
 
-static void start_ntp_requests(bool ipv6_ready, bool ipv4_ready) {
+// Sends the first NTP requests. Without a correct network, there is no request.
+static void start_time_requests(bool ipv6_ready, bool ipv4_ready) {
     for (int i = 0; i < check.count; i++) {
         if (!(IP_IS_V6(&check.addresses[i].address) ? ipv6_ready : ipv4_ready)) {
             check.addresses[i].result = CHECK_NO_NETWORK;
         }
     }
-    step = STEP_NTP;
-    send_ntp();
+    step = STEP_WAIT_FOR_TIME;
+    send_time_requests();
 }
 
-static void start_check(bool ipv6_ready, bool ipv4_ready) {
+// Starts the check with a request to DNS, or with an NTP request if the server is an address.
+static void start_first_step(bool ipv6_ready, bool ipv4_ready) {
     ip_addr_t address;
     if (is_dns_check) {
         if (!(IP_IS_V6(&dns_server) ? ipv6_ready : ipv4_ready)) {
-            finish(CHECK_NO_NETWORK);
+            finish_check(CHECK_NO_NETWORK);
             return;
         }
         send_us = time_us_64();
         dns_client_start(&requests[0], name, true, &dns_server, 1);
         dns_client_start(&requests[1], name, false, &dns_server, 1);
-        step = STEP_LOOKUP;
+        step = STEP_WAIT_FOR_DNS;
     } else if (ipaddr_aton(name, &address)) {
         check.addresses[check.count++].address = address;
-        start_ntp_requests(ipv6_ready, ipv4_ready);
+        start_time_requests(ipv6_ready, ipv4_ready);
     } else {
         ip_addr_t servers[DNS_SERVER_COUNT];
         int count = dns_servers_get(ipv6_ready, servers);
         dns_client_start(&requests[0], name, true, servers, count);
         dns_client_start(&requests[1], name, false, servers, count);
-        step = STEP_LOOKUP;
+        step = STEP_WAIT_FOR_DNS;
     }
 }
 
-static void poll_lookup(bool ipv6_ready, bool ipv4_ready) {
+// Examines if the two DNS requests have a result. If they do, this function starts the next step.
+static void wait_for_dns(bool ipv6_ready, bool ipv4_ready) {
     dns_state_t ipv6 = dns_client_poll(&requests[0]);
     dns_state_t ipv4 = dns_client_poll(&requests[1]);
     if (ipv6 == DNS_BUSY || ipv4 == DNS_BUSY) {
@@ -177,18 +186,19 @@ static void poll_lookup(bool ipv6_ready, bool ipv4_ready) {
     }
     select_addresses();
     if (check.count == 0) {
-        finish(ipv6 == DNS_NO_ANSWER && ipv4 == DNS_NO_ANSWER ? CHECK_NO_DNS : CHECK_UNKNOWN_NAME);
+        finish_check(ipv6 == DNS_NO_ANSWER && ipv4 == DNS_NO_ANSWER ? CHECK_NO_DNS : CHECK_UNKNOWN_NAME);
     } else if (is_dns_check) {
         check.count = 0;
-        finish(CHECK_OK);
+        finish_check(CHECK_OK);
     } else {
         dns_client_stop(&requests[0]);
         dns_client_stop(&requests[1]);
-        start_ntp_requests(ipv6_ready, ipv4_ready);
+        start_time_requests(ipv6_ready, ipv4_ready);
     }
 }
 
-static void poll_ntp(void) {
+// Examines if all addresses answered. If not, this function sends the requests again some times.
+static void wait_for_time(void) {
     bool waiting = false;
     for (int i = 0; i < check.count; i++) {
         waiting |= check.addresses[i].result == CHECK_WAITING;
@@ -197,7 +207,7 @@ static void poll_ntp(void) {
         return;
     }
     if (waiting && ++attempt < SERVER_CHECK_ATTEMPTS) {
-        send_ntp();
+        send_time_requests();
         return;
     }
     for (int i = 0; i < check.count; i++) {
@@ -205,7 +215,7 @@ static void poll_ntp(void) {
             check.addresses[i].result = CHECK_NO_ANSWER;
         }
     }
-    finish(CHECK_OK);
+    finish_check(CHECK_OK);
 }
 
 void server_check_poll(bool ipv6_ready, bool ipv4_ready) {
@@ -214,18 +224,18 @@ void server_check_poll(bool ipv6_ready, bool ipv4_ready) {
     }
     if (!ipv6_ready && !ipv4_ready) {
         check.count = 0;
-        finish(CHECK_NO_NETWORK);
+        finish_check(CHECK_NO_NETWORK);
         return;
     }
     switch (step) {
         case STEP_START:
-            start_check(ipv6_ready, ipv4_ready);
+            start_first_step(ipv6_ready, ipv4_ready);
             break;
-        case STEP_LOOKUP:
-            poll_lookup(ipv6_ready, ipv4_ready);
+        case STEP_WAIT_FOR_DNS:
+            wait_for_dns(ipv6_ready, ipv4_ready);
             break;
-        case STEP_NTP:
-            poll_ntp();
+        case STEP_WAIT_FOR_TIME:
+            wait_for_time();
             break;
         case STEP_NONE:
             break;

@@ -66,14 +66,17 @@ static uint32_t checksum(const char *text) {
     return hash;
 }
 
+// Returns the location of a slot in the flash memory.
 static uint32_t slot_offset(int slot) {
     return SLOTS_OFFSET + (uint32_t)slot * FLASH_SECTOR_SIZE;
 }
 
+// Returns the record in a slot. The program can read the flash memory as usual memory.
 static const record_t *slot_record(int slot) {
     return (const record_t *)(XIP_BASE + slot_offset(slot));
 }
 
+// Returns true if the record is complete and has no errors.
 static bool record_is_valid(const record_t *record) {
     return record->magic == RECORD_MAGIC && memchr(record->text, '\0', sizeof(record->text)) &&
            record->checksum == checksum(record->text);
@@ -137,6 +140,7 @@ bool settings_save(const settings_t *settings) {
     current = *settings;
     mutex_exit(&display_lock);
 
+    // Write to the other slot. The newest record stays available if the power fails.
     int newest = newest_slot();
     int target = newest < 0 ? 0 : (newest + 1) % SLOT_COUNT;
 
@@ -148,6 +152,7 @@ bool settings_save(const settings_t *settings) {
     }
     buffer.record.checksum = checksum(buffer.record.text);
 
+    // Write the record, and then compare the flash memory with it.
     flash_write_t write = {slot_offset(target), buffer.bytes};
     int result = flash_safe_execute(write_flash, &write, FLASH_TIMEOUT_MS);
     bool ok = result == PICO_OK && memcmp(slot_record(target), &buffer.record, sizeof(record_t)) == 0;

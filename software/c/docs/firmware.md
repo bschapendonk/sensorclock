@@ -32,6 +32,10 @@ There are two programs:
 
 ## Time
 
+- Core 1 starts one of its updates exactly at the start of each second. A new second is visible after 0.5 ms. Before
+  2026-12-29, this took 2 to 8 ms.
+- The precision depends on the network. During 20 minutes, the corrections of the syncs were between -5.3 and
+  +2.8 ms. The total was only -1.1 ms, thus the error of the crystal is small.
 - The time is an offset on the 64-bit microsecond timer of the Pico. The firmware does not use the RTC of the
   RP2040, because the RTC counts only full seconds. The decimal point needs half seconds.
 - The time zone rules use the POSIX format. The C library cannot read the rules of two zones in Greenland. Thus

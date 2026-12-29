@@ -53,6 +53,7 @@ static const field_t OLD_FIELDS[] = {
 
 #define FIELD_COUNT (sizeof(FIELDS) / sizeof(FIELDS[0]))
 
+// Returns the value of a hexadecimal digit, or -1 if the character is not correct.
 static int hex_digit(char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'A' && c <= 'F') return c - 'A' + 10;
@@ -62,7 +63,7 @@ static int hex_digit(char c) {
 
 // Decodes a percent-encoded value. Control characters are not permitted. Returns false if
 // the value is incorrect or too long.
-static bool decode(const char *value, size_t length, char *output, size_t size) {
+static bool percent_decode(const char *value, size_t length, char *output, size_t size) {
     size_t used = 0;
     for (size_t i = 0; i < length; i++) {
         int c = (unsigned char)value[i];
@@ -92,11 +93,12 @@ static bool parse_number(const char *value, size_t length, int *number) {
     return true;
 }
 
+// Changes one setting. Returns false if the value is not correct.
 static bool set_field(const field_t *field, const char *value, size_t length, settings_t *settings) {
     char *target = (char *)settings + field->offset;
     if (field->type == TYPE_TEXT) {
         char text[64];
-        if (!decode(value, length, text, field->size)) return false;
+        if (!percent_decode(value, length, text, field->size)) return false;
         memcpy(target, text, field->size);
         return true;
     }
@@ -107,6 +109,7 @@ static bool set_field(const field_t *field, const char *value, size_t length, se
     return true;
 }
 
+// Finds the description of a setting by its key. Returns NULL if the key is not known.
 static const field_t *find_field(const field_t *fields, size_t count, const char *key, size_t key_length) {
     for (size_t i = 0; i < count; i++) {
         if (strlen(fields[i].key) == key_length && memcmp(fields[i].key, key, key_length) == 0) {
@@ -185,7 +188,7 @@ bool settings_find_number(const char *text, const char *key, int max, int *numbe
 bool settings_find_text(const char *text, const char *key, char *output, size_t size) {
     size_t length;
     const char *value = find_value(text, key, &length);
-    return value && decode(value, length, output, size);
+    return value && percent_decode(value, length, output, size);
 }
 
 bool settings_append(char *text, size_t size, const char *key, const char *value) {

@@ -18,7 +18,7 @@ static bool is_set;
 static uint64_t last_sync_us;
 
 // Returns the UTC time in microseconds. Lock the mutex before you call this function.
-static int64_t utc_us(void) {
+static int64_t utc_now_us(void) {
     return utc_offset_us + (int64_t)time_us_64();
 }
 
@@ -33,7 +33,8 @@ void timekeeping_set_utc(uint32_t seconds, uint32_t microseconds) {
     int64_t new_utc_us = (int64_t)seconds * 1000000 + microseconds;
 
     mutex_enter_blocking(&lock);
-    int64_t step_us = new_utc_us - utc_us();
+    // The step is the error of the clock since the last sync.
+    int64_t step_us = new_utc_us - utc_now_us();
     bool first = !is_set;
     utc_offset_us += step_us;
     is_set = true;
@@ -57,15 +58,23 @@ uint64_t timekeeping_last_sync_us(void) {
 
 void timekeeping_get_utc(uint32_t *seconds, uint32_t *microseconds) {
     mutex_enter_blocking(&lock);
-    int64_t now = utc_us();
+    int64_t now = utc_now_us();
     mutex_exit(&lock);
+    // Divide the time into full seconds and the remaining microseconds.
     *seconds = (uint32_t)(now / 1000000);
     *microseconds = (uint32_t)(now % 1000000);
 }
 
+absolute_time_t timekeeping_next_multiple(uint32_t interval_us) {
+    mutex_enter_blocking(&lock);
+    int64_t now = utc_now_us();
+    mutex_exit(&lock);
+    return make_timeout_time_us(interval_us - (uint64_t)now % interval_us);
+}
+
 bool timekeeping_get_local(struct tm *local, uint32_t *milliseconds) {
     mutex_enter_blocking(&lock);
-    int64_t now = utc_us();
+    int64_t now = utc_now_us();
     time_t seconds = (time_t)(now / 1000000);
     localtime_r(&seconds, local);
     bool result = is_set;

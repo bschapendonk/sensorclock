@@ -21,15 +21,15 @@ void monitor_init(void) {
         bool core1_stopped = PART != PART_STARTUP && (int32_t)(CORE0_TIME - CORE1_TIME) > 0;
         stopped_part = NAMES[core1_stopped ? PART_DISPLAY : PART];
     }
-    monitor_core0(PART_STARTUP);
+    monitor_set_part(PART_STARTUP);
 }
 
-void monitor_core0(part_t part) {
+void monitor_set_part(part_t part) {
     PART = part;
     CORE0_TIME = time_us_32();
 }
 
-void monitor_core1(void) {
+void monitor_display_updated(void) {
     CORE1_TIME = time_us_32();
 }
 

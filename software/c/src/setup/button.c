@@ -44,6 +44,7 @@ button_event_t button_poll(void) {
         return BUTTON_NONE;
     }
     if (pressed && !is_pressed) {
+        // The user pushed the button.
         is_pressed = true;
         long_press_done = false;
         press_start = get_absolute_time();
@@ -51,6 +52,7 @@ button_event_t button_poll(void) {
         long_press_done = true;
         return BUTTON_LONG_PRESS;
     } else if (!pressed && is_pressed) {
+        // The user released the button.
         bool short_press = button_hold_ms() < BUTTON_SHORT_PRESS_MS;
         is_pressed = false;
         return short_press ? BUTTON_SHORT_PRESS : BUTTON_NONE;

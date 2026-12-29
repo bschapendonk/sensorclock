@@ -42,6 +42,7 @@ typedef struct {
     bool too_long;
 } setup_input_t;
 
+// Removes the received part of a message.
 void setup_input_reset(setup_input_t *input);
 
 // Adds one received character. At the end of a line, this function processes the message and

@@ -20,7 +20,10 @@ void bluetooth_init(void);
 // Prepares for a stop of the chip.
 void bluetooth_deinit(void);
 
+// Sets Bluetooth to on or off. It stops automatically after some minutes without a connection.
 void bluetooth_enable(bool enable);
+
+// Returns true if Bluetooth is on.
 bool bluetooth_is_enabled(void);
 
 // Returns the PIN that the display must show, or BLUETOOTH_NO_PIN.

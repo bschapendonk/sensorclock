@@ -47,4 +47,5 @@ dns_state_t dns_client_poll(dns_request_t *request);
 // Stops the request and removes its answer.
 void dns_client_stop(dns_request_t *request);
 
+// Returns an address from the answer. index is a number from 0 to answer.count - 1.
 ip_addr_t dns_client_get_address(const dns_request_t *request, int index);

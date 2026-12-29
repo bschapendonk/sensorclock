@@ -40,7 +40,7 @@ float effects_breath(void) {
 }
 
 // Gives all LEDs the same color.
-static void fill(rgb_t leds[RGB_LED_COUNT], rgb_t color) {
+static void fill_leds(rgb_t leds[RGB_LED_COUNT], rgb_t color) {
     for (int i = 0; i < RGB_LED_COUNT; i++) {
         leds[i] = color;
     }
@@ -48,7 +48,7 @@ static void fill(rgb_t leds[RGB_LED_COUNT], rgb_t color) {
 
 // Shows a rainbow with a bright spot that moves along the LEDs and back.
 // progress is the part of the effect that is complete, from 0 to 1.
-static void rainbow(rgb_t leds[RGB_LED_COUNT], float progress) {
+static void draw_rainbow(rgb_t leds[RGB_LED_COUNT], float progress) {
     // The full effect starts and stops slowly.
     float fade = sinf(PI_F * progress);
     float spot = (1.0f - cosf(2.0f * PI_F * HOUR_RAINBOW_SWEEPS * progress)) / 2.0f * (RGB_LED_COUNT - 1);
@@ -67,9 +67,9 @@ static void rainbow(rgb_t leds[RGB_LED_COUNT], float progress) {
 }
 
 // Shows green light that becomes weaker.
-static void sync_fade(rgb_t leds[RGB_LED_COUNT], uint32_t elapsed_ms) {
+static void draw_sync_fade(rgb_t leds[RGB_LED_COUNT], uint32_t elapsed_ms) {
     float left = 1.0f - (float)elapsed_ms / SYNC_FADE_MS;
-    fill(leds, (rgb_t){.green = to_byte(left * left)});
+    fill_leds(leds, (rgb_t){.green = to_byte(left * left)});
 }
 
 uint32_t effects_duration_ms(preview_effect_t effect) {
@@ -86,16 +86,16 @@ uint32_t effects_duration_ms(preview_effect_t effect) {
 }
 
 // Shows an effect for the setup page.
-static void show_preview(rgb_t leds[RGB_LED_COUNT], const preview_t *preview) {
+static void draw_preview(rgb_t leds[RGB_LED_COUNT], const preview_t *preview) {
     switch (preview->effect) {
         case PREVIEW_WAIT:
-            fill(leds, (rgb_t){.blue = to_byte(wave((float)preview->effect_ms / BREATH_MS))});
+            fill_leds(leds, (rgb_t){.blue = to_byte(wave((float)preview->effect_ms / BREATH_MS))});
             break;
         case PREVIEW_SYNC:
-            sync_fade(leds, preview->effect_ms);
+            draw_sync_fade(leds, preview->effect_ms);
             break;
         case PREVIEW_HOUR:
-            rainbow(leds, (float)preview->effect_ms / HOUR_RAINBOW_MS);
+            draw_rainbow(leds, (float)preview->effect_ms / HOUR_RAINBOW_MS);
             break;
         default:
             for (int i = 0; i < RGB_LED_COUNT; i++) {
@@ -106,7 +106,7 @@ static void show_preview(rgb_t leds[RGB_LED_COUNT], const preview_t *preview) {
 }
 
 // Shows the effect for the condition of the clock.
-static void show_effect(rgb_t leds[RGB_LED_COUNT], bool has_time, int hour, const display_settings_t *settings) {
+static void draw_effect(rgb_t leds[RGB_LED_COUNT], bool has_time, int hour, const display_settings_t *settings) {
     // The sequence is WAITING, SYNC_FADE, IDLE. At a full hour, HOUR_RAINBOW starts and
     // then the state is IDLE again.
     static enum { WAITING, SYNC_FADE, HOUR_RAINBOW, IDLE } state = WAITING;
@@ -131,19 +131,19 @@ static void show_effect(rgb_t leds[RGB_LED_COUNT], bool has_time, int hour, cons
     switch (state) {
         case WAITING:
             if (settings->led_wait_effect) {
-                fill(leds, (rgb_t){.blue = to_byte(effects_breath())});
+                fill_leds(leds, (rgb_t){.blue = to_byte(effects_breath())});
             }
             break;
         case SYNC_FADE:
             if (elapsed_ms < SYNC_FADE_MS && settings->led_sync_effect) {
-                sync_fade(leds, elapsed_ms);
+                draw_sync_fade(leds, elapsed_ms);
             } else {
                 state = IDLE;
             }
             break;
         case HOUR_RAINBOW:
             if (elapsed_ms < HOUR_RAINBOW_MS) {
-                rainbow(leds, (float)elapsed_ms / HOUR_RAINBOW_MS);
+                draw_rainbow(leds, (float)elapsed_ms / HOUR_RAINBOW_MS);
             } else {
                 state = IDLE;
             }
@@ -158,9 +158,9 @@ void effects_update_leds(bool has_time, int hour, bool night, const display_sett
     rgb_t leds[RGB_LED_COUNT] = {0};
     uint8_t brightness = night ? settings->led_brightness_night : settings->led_brightness_day;
 
-    show_effect(leds, has_time, hour, settings);
+    draw_effect(leds, has_time, hour, settings);
     if (preview->leds_active) {
-        show_preview(leds, preview);
+        draw_preview(leds, preview);
         brightness = preview->led_brightness;
     }
 

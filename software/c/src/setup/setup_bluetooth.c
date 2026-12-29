@@ -52,7 +52,8 @@ static btstack_ring_buffer_t receive_buffer;
 static uint8_t send_storage[6144];
 static btstack_ring_buffer_t send_buffer;
 
-static void set_name(void) {
+// Puts the name of the clock in the second packet.
+static void set_advertised_name(void) {
     const char *name = device_name_get();
     size_t length = strlen(name);
     scan_response[0] = (uint8_t)(length + 1);
@@ -61,6 +62,7 @@ static void set_name(void) {
     gap_scan_response_set_data((uint8_t)(length + 2), scan_response);
 }
 
+// Removes all data of the previous connection.
 static void reset_connection(void) {
     connection = HCI_CON_HANDLE_INVALID;
     page_connected = false;
@@ -71,7 +73,7 @@ static void reset_connection(void) {
 }
 
 // BTstack calls this function when it can send a packet.
-static void send_next(void) {
+static void send_next_packet(void) {
     if (!page_connected || btstack_ring_buffer_empty(&send_buffer)) {
         return;
     }
@@ -127,7 +129,9 @@ static int write_callback(hci_con_handle_t handle, uint16_t attribute, uint16_t 
     return 0;
 }
 
-static void packet_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size) {
+// BTstack calls this function when Bluetooth starts, when a computer connects or disconnects, and when it can
+// send a packet.
+static void handle_connection_event(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size) {
     (void)channel;
     (void)size;
     if (type != HCI_EVENT_PACKET) {
@@ -136,7 +140,7 @@ static void packet_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint
     switch (hci_event_packet_get_type(packet)) {
         case BTSTACK_EVENT_STATE:
             if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING && enabled) {
-                set_name();
+                set_advertised_name();
                 bd_addr_t no_address = {0};
                 // Send a packet each 100 ms (160 * 0.625 ms).
                 gap_advertisements_set_params(160, 160, 0, 0, no_address, 0x07, 0x00);
@@ -167,14 +171,15 @@ static void packet_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint
             }
             break;
         case ATT_EVENT_CAN_SEND_NOW:
-            send_next();
+            send_next_packet();
             break;
         default:
             break;
     }
 }
 
-static void pairing_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size) {
+// BTstack calls this function for each step of the pairing.
+static void handle_pairing_event(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size) {
     (void)channel;
     (void)size;
     if (type != HCI_EVENT_PACKET) {
@@ -217,11 +222,11 @@ void bluetooth_init(void) {
     sm_set_authentication_requirements(SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_MITM_PROTECTION | SM_AUTHREQ_BONDING);
     att_server_init(profile_data, read_callback, write_callback);
 
-    hci_registration.callback = packet_handler;
+    hci_registration.callback = handle_connection_event;
     hci_add_event_handler(&hci_registration);
-    sm_registration.callback = pairing_handler;
+    sm_registration.callback = handle_pairing_event;
     sm_add_event_handler(&sm_registration);
-    att_server_register_packet_handler(packet_handler);
+    att_server_register_packet_handler(handle_connection_event);
 
     reset_connection();
     ready = true;

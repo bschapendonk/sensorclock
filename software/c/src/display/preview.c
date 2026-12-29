@@ -8,8 +8,10 @@
 #define COLORS_PREVIEW_MS 3000
 #define CONNECTION_TIMEOUT_MS 5000
 
+// Core 0 changes the variables below, and core 1 reads them.
 auto_init_mutex(preview_lock);
 
+// A preview is active until its end time.
 static uint8_t display_brightness;
 static uint64_t display_end_ms;
 static uint8_t led_brightness;
@@ -17,6 +19,7 @@ static preview_effect_t effect;
 static uint64_t effect_start_ms;
 static uint64_t effect_end_ms;
 
+// Returns the time after the startup in milliseconds.
 static uint64_t now_ms(void) {
     return time_us_64() / 1000;
 }
@@ -31,6 +34,7 @@ void preview_display(uint8_t brightness) {
 void preview_leds(preview_effect_t new_effect, uint8_t brightness) {
     mutex_enter_blocking(&preview_lock);
     uint64_t now = now_ms();
+    // Start the effect again, but not when only the brightness changes.
     if (effect != new_effect || now >= effect_end_ms) {
         effect_start_ms = now;
     }

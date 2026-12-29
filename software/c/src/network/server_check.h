@@ -41,7 +41,11 @@ bool server_check_start_dns(const ip_addr_t *server, const char *name);
 // frequently.
 void server_check_poll(bool ipv6_ready, bool ipv4_ready);
 
+// Returns true until the result is available.
 bool server_check_is_active(void);
+
+// Returns the result of the last check.
 const server_check_t *server_check_get(void);
 
+// Returns the name of a result in the messages of the setup page.
 const char *server_check_result_name(check_result_t result);

@@ -12,6 +12,7 @@
 #define FIRST_DYNAMIC_PORT 49152
 #define NO_SERVER -1
 
+// Removes the UDP connection of the request.
 static void close_connection(dns_request_t *request) {
     if (request->pcb) {
         udp_remove(request->pcb);
@@ -25,7 +26,8 @@ static void end_question(dns_request_t *request) {
     request->timeout = get_absolute_time();
 }
 
-static void receive(void *argument, struct udp_pcb *pcb, struct pbuf *packet, const ip_addr_t *address, u16_t port) {
+// lwIP calls this function for each packet that the connection receives.
+static void receive_answer(void *argument, struct udp_pcb *pcb, struct pbuf *packet, const ip_addr_t *address, u16_t port) {
     (void)pcb;
     static uint8_t message[DNS_MESSAGE_SIZE];
     dns_request_t *request = argument;
@@ -54,6 +56,7 @@ static void receive(void *argument, struct udp_pcb *pcb, struct pbuf *packet, co
     }
 }
 
+// Sends the question to the active server. Each question uses a new connection.
 static void send_question(dns_request_t *request) {
     uint8_t message[DNS_MESSAGE_SIZE];
     // A random id and a random port make it difficult for a different device to send a false answer.
@@ -68,7 +71,7 @@ static void send_question(dns_request_t *request) {
         if (udp_bind(request->pcb, IP_ANY_TYPE, port) != ERR_OK) {
             udp_bind(request->pcb, IP_ANY_TYPE, 0);
         }
-        udp_recv(request->pcb, receive, request);
+        udp_recv(request->pcb, receive_answer, request);
         pbuf_take(packet, message, (u16_t)length);
         udp_sendto(request->pcb, packet, &request->servers[request->active_server], DNS_SERVER_PORT);
     }
@@ -101,11 +104,13 @@ dns_state_t dns_client_poll(dns_request_t *request) {
         return DNS_BUSY;
     }
 
+    // Do not ask a server again that answered with an error.
     int count = request->server_count;
     while (request->attempt < count * DNS_ATTEMPTS && (request->errors & (1u << request->attempt % count))) {
         request->attempt++;
     }
     if (request->attempt == count * DNS_ATTEMPTS) {
+        // The clock asked all servers.
         close_connection(request);
         request->state = request->errors ? DNS_ERROR : DNS_NO_ANSWER;
         return request->state;

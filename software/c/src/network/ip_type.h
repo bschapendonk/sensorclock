@@ -13,6 +13,7 @@ typedef enum {
     IP_TYPE_COUNT
 } ip_type_t;
 
+// Returns the type of an address.
 static inline ip_type_t ip_type_get(const ip_addr_t *address) {
     if (IP_IS_V4(address)) {
         return IP_TYPE_IPV4;
@@ -20,6 +21,7 @@ static inline ip_type_t ip_type_get(const ip_addr_t *address) {
     return ip6_addr_isuniquelocal(ip_2_ip6(address)) ? IP_TYPE_ULA : IP_TYPE_GUA;
 }
 
+// Returns the name of a type for the log.
 static inline const char *ip_type_name(ip_type_t type) {
     static const char *const NAMES[] = {"ULA", "GUA", "IPv4"};
     return NAMES[type];

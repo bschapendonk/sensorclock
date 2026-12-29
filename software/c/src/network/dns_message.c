@@ -4,15 +4,18 @@
 
 #include "lwip/prot/dns.h"
 
+// Writes a number of 16 bits. The first byte of a DNS message is the most important byte.
 static void put_16(uint8_t *data, uint16_t value) {
     data[0] = (uint8_t)(value >> 8);
     data[1] = (uint8_t)value;
 }
 
+// Reads a number of 16 bits.
 static uint16_t get_16(const uint8_t *data) {
     return (uint16_t)(data[0] << 8 | data[1]);
 }
 
+// Reads a number of 32 bits.
 static uint32_t get_32(const uint8_t *data) {
     return (uint32_t)get_16(data) << 16 | get_16(data + 2);
 }

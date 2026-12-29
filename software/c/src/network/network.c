@@ -86,6 +86,7 @@ static bool sync_is_lost(void) {
     return time_us_64() - since_us > NTP_LOST_RESTART_MS * 1000ull;
 }
 
+// Stops all tasks that use the network.
 static void stop_connection(void) {
     // Stop the NTP client before the network stops.
     ipv4_ready = false;
@@ -116,7 +117,7 @@ void network_reconnect(void) {
 }
 
 // Starts to connect to the WiFi network of the settings. Does not wait for the result.
-static void connect(void) {
+static void start_connection(void) {
     static const uint32_t AUTH[WIFI_SECURITY_COUNT] = {
         [WIFI_SECURITY_OPEN] = CYW43_AUTH_OPEN,
         [WIFI_SECURITY_WPA2] = CYW43_AUTH_WPA2_AES_PSK,
@@ -166,7 +167,7 @@ void network_poll(void) {
 
     // Do not connect during a scan, because the chip cannot do the two tasks together.
     if (!network_is_up() && settings_get()->wifi_ssid[0] && time_reached(next_connect) && !network_scan_is_active()) {
-        connect();
+        start_connection();
         next_connect = make_timeout_time_ms(WIFI_CONNECT_RETRY_MS);
     }
 }

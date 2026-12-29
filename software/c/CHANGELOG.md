@@ -15,6 +15,8 @@ the firmware is the git commit. The setup page shows it in "Technical details".
 
 - The setup page is now in the directory `setup_page/`, with separate files for the style and the scripts.
 - The browser refuses scripts and styles that are in the HTML of the setup page.
+- A new second appears 0.5 ms after its start (before: 2 to 8 ms).
+- The functions of the firmware have clearer names and more comments.
 - The display continues if core 0 stops, until the watchdog restarts the clock.
 - The watchdog starts earlier. Thus it also protects the start of the WiFi chip.
 - Three functions with more than 60 lines are now shorter. The clock operates the same.

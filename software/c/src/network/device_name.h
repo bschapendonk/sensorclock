@@ -12,4 +12,5 @@
 // Call this function when the WiFi address is available.
 void device_name_init(const uint8_t mac[6]);
 
+// Returns the name, for example sensorclock-1a2b3c.
 const char *device_name_get(void);

@@ -29,6 +29,7 @@ typedef struct {
     char dns_servers[192];  // The DNS servers with spaces between them.
 } network_status_t;
 
+// Gets the condition of the network for the setup page.
 void network_get_status(network_status_t *status);
 
 typedef struct {
@@ -39,7 +40,10 @@ typedef struct {
 
 // Starts a search for WiFi networks. The search takes some seconds.
 bool network_scan_start(void);
+// Returns true until the search is complete.
 bool network_scan_is_active(void);
+
+// Returns the networks that the last search found.
 const network_scan_result_t *network_scan_results(size_t *count);
 
 // Waits until the given time, or until there is network data to process.

@@ -17,10 +17,10 @@ typedef enum {
 void monitor_init(void);
 
 // Core 0 calls this function before it starts a part.
-void monitor_core0(part_t part);
+void monitor_set_part(part_t part);
 
 // Core 1 calls this function at each update of the display.
-void monitor_core1(void);
+void monitor_display_updated(void);
 
 // Returns the name of the part that stopped, or NULL if the watchdog did not cause the last restart.
 const char *monitor_stopped_part(void);

@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+// Prepares the NTP client. Call this function one time at the startup.
 void ntp_init(void);
 
 // Selects the server and starts the NTP client. The parameters show which addresses the

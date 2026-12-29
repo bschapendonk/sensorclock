@@ -78,11 +78,13 @@ static bool write_registers(uint8_t address, const uint8_t *data, size_t length)
     return i2c_write_timeout_us(CLOCK_I2C, address, data, length, false, I2C_TIMEOUT_US) == (int)length;
 }
 
+// Writes one register.
 static bool write_register(uint8_t address, uint8_t reg, uint8_t value) {
     const uint8_t data[] = {reg, value};
     return write_registers(address, data, sizeof(data));
 }
 
+// Reads all registers of a driver. Returns false if the driver does not answer.
 static bool read_all_registers(uint8_t address, uint8_t registers[REG_COUNT]) {
     const uint8_t first = REG_MODE1 | AUTO_INCREMENT_ALL;
     return i2c_write_timeout_us(CLOCK_I2C, address, &first, 1, true, I2C_TIMEOUT_US) == 1 &&
@@ -144,6 +146,7 @@ bool display_write(display_t display, uint8_t value, bool dot, float brightness)
     float group_level = ceilf(brightness);
     uint8_t duty_cycle = group_level > 0 ? (uint8_t)(brightness / group_level * 255.0f + 0.5f) : 0;
 
+    // One transfer: the first register, then the 16 segments, then the brightness.
     // The registers PWM0 to PWM15 and GRPPWM are adjacent. All outputs change together at the end of
     // the transfer.
     uint8_t data[1 + DIGITS_CHANNELS + 1] = {REG_PWM0 | AUTO_INCREMENT_BRIGHTNESS};

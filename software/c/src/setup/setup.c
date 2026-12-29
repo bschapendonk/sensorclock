@@ -37,6 +37,7 @@ static bool check_active;
 static unsigned long check_number;
 static setup_output_t check_output;
 
+// Sends a line through USB.
 static void send_usb(const char *line) {
     printf("%s\n", line);
 }
@@ -46,7 +47,8 @@ static void send_usb(const char *line) {
 static bool restart_needed;
 static absolute_time_t restart_time;
 
-static void answer(const char *format, ...) {
+// Sends a line to the connection that sent the message. The parameters are the same as for printf.
+static void send_answer(const char *format, ...) {
     static char text[SETTINGS_TEXT_SIZE + 64];
     va_list arguments;
     va_start(arguments, format);
@@ -55,13 +57,15 @@ static void answer(const char *format, ...) {
     current_output(text);
 }
 
-static void answer_error(unsigned long number, const char *message) {
+// Tells the setup page that the command was not successful.
+static void send_error(unsigned long number, const char *message) {
     char text[200] = "";
     settings_append(text, sizeof(text), "message", message);
-    answer("@%lu error %s", number, text);
+    send_answer("@%lu error %s", number, text);
 }
 
-static void answer_get(unsigned long number) {
+// Sends all settings, but not the WiFi password.
+static void handle_get(unsigned long number) {
     static char text[SETTINGS_TEXT_SIZE];
     const settings_t *settings = settings_get();
     settings_format(settings, false, text, sizeof(text));
@@ -71,7 +75,7 @@ static void answer_get(unsigned long number) {
         snprintf(number_text, sizeof(number_text), "%u", (unsigned)bluetooth_max_write());
         settings_append(text, sizeof(text), "max_write", number_text);
     }
-    answer("@%lu ok %s", number, text);
+    send_answer("@%lu ok %s", number, text);
 }
 
 // Returns true if the text is an IPv6 address, an IPv4 address, a host name or empty.
@@ -80,18 +84,20 @@ static bool is_server(const char *text) {
     return !text[0] || settings_is_host(text) || (strchr(text, ':') && ip6addr_aton(text, &address));
 }
 
+// Returns true if the text is an IPv6 address or empty.
 static bool is_ipv6(const char *text) {
     ip6_addr_t address;
     return !text[0] || (strchr(text, ':') && ip6addr_aton(text, &address));
 }
 
+// Returns true if the text is an IPv4 address or empty.
 static bool is_ipv4(const char *text) {
     ip4_addr_t address;
     return !text[0] || (settings_is_host(text) && ip4addr_aton(text, &address));
 }
 
 // Examines settings that depend on each other. Returns NULL if they are correct.
-static const char *find_error(const settings_t *settings) {
+static const char *find_settings_error(const settings_t *settings) {
     if (settings->wifi_ssid[0] && settings->wifi_security != WIFI_SECURITY_OPEN && strlen(settings->wifi_password) < 8) {
         return "The WiFi password must have 8 to 63 characters";
     }
@@ -119,6 +125,7 @@ static const char *find_error(const settings_t *settings) {
     return NULL;
 }
 
+// Returns true if the clock must connect again because of the new settings.
 static bool network_changed(const settings_t *a, const settings_t *b) {
     return strcmp(a->wifi_ssid, b->wifi_ssid) != 0 || strcmp(a->wifi_password, b->wifi_password) != 0 ||
            a->wifi_security != b->wifi_security || strcmp(a->ntp_server1, b->ntp_server1) != 0 ||
@@ -127,7 +134,8 @@ static bool network_changed(const settings_t *a, const settings_t *b) {
            strcmp(a->dns_ipv4_2, b->dns_ipv4_2) != 0;
 }
 
-static void answer_set(unsigned long number, const char *fields) {
+// Examines the new settings, saves them and uses them.
+static void handle_set(unsigned long number, const char *fields) {
     settings_t old = *settings_get();
     settings_t new = old;
 
@@ -136,22 +144,23 @@ static void answer_set(unsigned long number, const char *fields) {
     if (field) {
         char message[80];
         snprintf(message, sizeof(message), "The value of %s is not correct", field);
-        answer_error(number, message);
+        send_error(number, message);
         return;
     }
-    const char *error = find_error(&new);
+    const char *error = find_settings_error(&new);
     if (error) {
-        answer_error(number, error);
+        send_error(number, error);
         return;
     }
 
+    // Use the new settings, also if the flash memory has an error.
     bool saved = settings_save(&new);
     preview_stop();
     timekeeping_set_time_zone(new.time_zone);
     if (saved) {
-        answer("@%lu ok", number);
+        send_answer("@%lu ok", number);
     } else {
-        answer_error(number, "The clock uses the settings, but cannot write them to its memory");
+        send_error(number, "The clock uses the settings, but cannot write them to its memory");
     }
     if (network_changed(&old, &new)) {
         network_reconnect();
@@ -167,16 +176,18 @@ bool setup_factory_reset(void) {
     return erased;
 }
 
-static void answer_factory_reset(unsigned long number) {
+// Erases all settings.
+static void handle_factory_reset(unsigned long number) {
     bool erased = setup_factory_reset();
     if (erased) {
-        answer("@%lu ok", number);
+        send_answer("@%lu ok", number);
     } else {
-        answer_error(number, "The clock cannot erase its memory");
+        send_error(number, "The clock cannot erase its memory");
     }
 }
 
-static void answer_preview(unsigned long number, const char *fields) {
+// Shows a brightness or an effect on the clock. Without a field, the preview stops.
+static void handle_preview(unsigned long number, const char *fields) {
     int brightness, effect;
     if (!*fields) {
         preview_stop();
@@ -186,19 +197,21 @@ static void answer_preview(unsigned long number, const char *fields) {
                settings_find_number(fields, "led_brightness", 255, &brightness)) {
         preview_leds((preview_effect_t)effect, (uint8_t)brightness);
     } else {
-        answer_error(number, "The clock cannot show this preview");
+        send_error(number, "The clock cannot show this preview");
         return;
     }
-    answer("@%lu ok", number);
+    send_answer("@%lu ok", number);
 }
 
+// Adds " key=number" to a text.
 static void append_number(char *text, size_t size, const char *key, long value) {
     char number[16];
     snprintf(number, sizeof(number), "%ld", value);
     settings_append(text, size, key, number);
 }
 
-static void answer_status(unsigned long number) {
+// Sends the time, the condition of the network and the data of the firmware.
+static void handle_status(unsigned long number) {
     static char text[1536];
     text[0] = '\0';
 
@@ -228,14 +241,15 @@ static void answer_status(unsigned long number) {
     settings_append(text, sizeof(text), "ntp_server", status.ntp_server);
     settings_append(text, sizeof(text), "ntp_address", status.ntp_address);
     settings_append(text, sizeof(text), "dns_servers", status.dns_servers);
-    answer("@%lu ok %s", number, text);
+    send_answer("@%lu ok %s", number, text);
 }
 
-static void start_scan(unsigned long number) {
+// Starts a search for WiFi networks. The function send_scan_result sends the answer.
+static void handle_scan(unsigned long number) {
     if (scan_active) {
-        answer_error(number, "A scan is already active");
+        send_error(number, "A scan is already active");
     } else if (!network_scan_start()) {
-        answer_error(number, "The WiFi chip cannot start a scan");
+        send_error(number, "The WiFi chip cannot start a scan");
     } else {
         scan_active = true;
         scan_number = number;
@@ -244,7 +258,7 @@ static void start_scan(unsigned long number) {
 }
 
 // Sends the results when the scan is complete.
-static void poll_scan(void) {
+static void send_scan_result(void) {
     if (!scan_active || network_scan_is_active()) {
         return;
     }
@@ -257,16 +271,17 @@ static void poll_scan(void) {
         settings_append(text, sizeof(text), "ssid", results[i].ssid);
         append_number(text, sizeof(text), "rssi", results[i].rssi);
         append_number(text, sizeof(text), "open", results[i].open);
-        answer("@%lu network %s", scan_number, text);
+        send_answer("@%lu network %s", scan_number, text);
     }
-    answer("@%lu ok", scan_number);
+    send_answer("@%lu ok", scan_number);
 }
 
-static void start_check(unsigned long number, const char *fields) {
+// Starts the check of a server. The function send_check_result sends the answer.
+static void handle_check(unsigned long number, const char *fields) {
     char server[SETTINGS_SERVER_LENGTH + 1], name[SETTINGS_SERVER_LENGTH + 1];
     bool started;
     if (check_active) {
-        answer_error(number, "A check is already active");
+        send_error(number, "A check is already active");
         return;
     }
     if (settings_find_text(fields, "ntp", server, sizeof(server)) && server[0] && is_server(server)) {
@@ -277,11 +292,11 @@ static void start_check(unsigned long number, const char *fields) {
         ipaddr_aton(server, &address);
         started = server_check_start_dns(&address, name);
     } else {
-        answer_error(number, "This is not a correct address or name");
+        send_error(number, "This is not a correct address or name");
         return;
     }
     if (!started) {
-        answer_error(number, "A check is already active");
+        send_error(number, "A check is already active");
         return;
     }
     check_active = true;
@@ -290,7 +305,7 @@ static void start_check(unsigned long number, const char *fields) {
 }
 
 // Sends the result when the check is complete.
-static void poll_check(void) {
+static void send_check_result(void) {
     if (!check_active || server_check_is_active()) {
         return;
     }
@@ -303,16 +318,18 @@ static void poll_check(void) {
         settings_append(text, sizeof(text), "address", ipaddr_ntoa(&item->address));
         settings_append(text, sizeof(text), "result", server_check_result_name(item->result));
         if (item->result == CHECK_OK) append_number(text, sizeof(text), "milliseconds", item->milliseconds);
-        answer("@%lu address %s", check_number, text);
+        send_answer("@%lu address %s", check_number, text);
     }
-    answer("@%lu ok result=%s", check_number, server_check_result_name(check->result));
+    send_answer("@%lu ok result=%s", check_number, server_check_result_name(check->result));
 }
 
-static void handle_line(char *text) {
+// Finds the command in a message and starts the correct function.
+static void handle_message(char *text) {
     if (text[0] != '@') {
         return;
     }
     preview_keep_active();
+    // Divide the message "@<number> <command> <fields>" into its three parts.
     char *command;
     unsigned long number = strtoul(text + 1, &command, 10);
     command += strspn(command, " ");
@@ -322,21 +339,21 @@ static void handle_line(char *text) {
     }
 
     if (strcmp(command, "get") == 0) {
-        answer_get(number);
+        handle_get(number);
     } else if (strcmp(command, "set") == 0) {
-        answer_set(number, fields);
+        handle_set(number, fields);
     } else if (strcmp(command, "factory_reset") == 0) {
-        answer_factory_reset(number);
+        handle_factory_reset(number);
     } else if (strcmp(command, "preview") == 0) {
-        answer_preview(number, fields);
+        handle_preview(number, fields);
     } else if (strcmp(command, "status") == 0) {
-        answer_status(number);
+        handle_status(number);
     } else if (strcmp(command, "scan") == 0) {
-        start_scan(number);
+        handle_scan(number);
     } else if (strcmp(command, "check") == 0) {
-        start_check(number, fields);
+        handle_check(number, fields);
     } else {
-        answer_error(number, "The clock does not know this command");
+        send_error(number, "The clock does not know this command");
     }
 }
 
@@ -355,7 +372,7 @@ void setup_input_add(setup_input_t *input, char c, setup_output_t output) {
     }
     if (input->length > 0 && !input->too_long) {
         current_output = output;
-        handle_line(input->line);
+        handle_message(input->line);
     }
     // The message can contain the WiFi password. Do not keep it.
     setup_input_reset(input);
@@ -366,8 +383,8 @@ void setup_poll(void) {
         restart_needed = false;
         network_restart();
     }
-    poll_scan();
-    poll_check();
+    send_scan_result();
+    send_check_result();
 
     int c;
     while ((c = getchar_timeout_us(usb_input.length ? CHARACTER_TIMEOUT_US : 0)) >= 0) {
