@@ -20,7 +20,8 @@ A Raspberry Pi Pico W can control the clock. It replaces the Raspberry Pi.
 
 * The [adapter board](/hardware/picow_adapter) (KiCad) connects the Pico W to the Raspberry Pi connector of the clock.
 * The [firmware](/software/c) (C, Pico SDK) gets the time from an NTP server through WiFi.
-* The [notes](/software/c/NOTES.md) contain information about the hardware, the workarounds and the progress.
+* The [notes](/software/c/NOTES.md) contain the open tasks and the links to the documentation.
+* The [changelog](/software/c/CHANGELOG.md) contains the changes for each date.
 
 **CAUTION: If the adapter is on the clock, set the 12 V supply to on before you connect USB. Disconnect USB before you set the 12 V supply to off.**
 

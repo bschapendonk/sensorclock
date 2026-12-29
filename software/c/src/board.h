@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-// The pins of the adapter. Refer to NOTES.md for the full table.
+// The pins of the adapter. Refer to docs/hardware.md for the full table.
 #define PIN_HEATER_ENABLE 2
 #define PIN_SHDN_3V3_N 3 // Active low: a low level sets the 3V3 supply to off.
 #define PIN_I2C_SDA 4

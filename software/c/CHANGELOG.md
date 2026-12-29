@@ -1,0 +1,67 @@
+# Changelog
+
+The important changes of the Pico W firmware and its setup page, with the newest date first. The version of
+the firmware is the git commit. The setup page shows it in "Technical details".
+
+## 2026-12-29
+
+### Added
+
+- The setup page shows the git commit, the version of the Pico SDK and the reason of the last start.
+- If the stack of a core is full, the clock restarts. Before, the core could change other data.
+
+### Changed
+
+- The setup page is now in the directory `setup_page/`, with separate files for the style and the scripts.
+- The browser refuses scripts and styles that are in the HTML of the setup page.
+- The watchdog starts earlier. Thus it also protects the start of the WiFi chip.
+- The notes are divided into `NOTES.md`, `CHANGELOG.md` and the files in `docs/`.
+
+### Fixed
+
+- An answer to the setup page no longer stops core 0 for 40 ms. The firmware also sent all text to the UART.
+
+## 2026-12-27
+
+### Changed
+
+- The code of the display drivers and the RGB LEDs uses the names in the datasheets.
+- The segments and the brightness go to a display driver in one transfer. An incorrect transfer can no
+  longer change the configuration of the driver.
+- The brightness of the dashes changes smoothly.
+
+### Fixed
+
+- Weak colors of the RGB LEDs no longer become dark.
+
+## 2026-12-26
+
+### Added
+
+- The clock firmware: time from NTP through WiFi (IPv6 and IPv4), daylight saving time, and a lower brightness
+  at night.
+- `bringup`, a test of the hardware without WiFi.
+- Light effects: while the clock has no time, at the first sync and at each full hour.
+- The setup page, through USB or through Bluetooth with a PIN. The settings are in the flash memory.
+- Previews of the brightness and of the light effects.
+- Host names for the time servers, and settings for the DNS servers.
+- A check of the DNS servers and the time servers on the setup page.
+- The BOOTSEL button sets Bluetooth to on or off, and can do a factory reset.
+- Each clock has a different name.
+- The clock uses all addresses of a time server: first a ULA, then a GUA, then IPv4.
+- Automatic repair of the display drivers. A restart of the WiFi chip after 3 hours without a sync.
+
+### Changed
+
+- Core 1 controls the display. Before, the display stopped for 0.9 seconds when the WiFi chip started.
+- The clock no longer uses the DNS servers from DHCP and from the router.
+
+### Fixed
+
+- The seconds no longer become dark after the user saves the settings.
+
+### Security
+
+- Bluetooth accepts only a pairing with the PIN. Before, a different pairing method was possible without the
+  PIN.
+- An unknown computer can no longer keep Bluetooth on, or remove a known computer from the clock.
