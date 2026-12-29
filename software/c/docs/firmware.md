@@ -19,9 +19,14 @@ There are two programs:
 ## Watchdog and stack
 
 - If one of the cores stops for 8 seconds, the watchdog restarts the Pico. The maximum time of the RP2040 is
-  8388 ms. The setup page shows if the watchdog caused the last start.
+  8388 ms.
+- `monitor.c` records the active part of core 0 and the time of the two cores. The registers of the watchdog keep
+  this data during a restart. The core with the oldest time stopped. The setup page shows the part at "Last start".
 - If a stack is full, the stack guard stops the core (`PICO_USE_STACK_GUARDS`). The watchdog then restarts the
-  Pico. A test on the two cores was successful.
+  Pico. A test on the two cores was successful. The guard has only 32 bytes. A function with large variables can
+  write after the guard. The watchdog also restarted the Pico in this condition, but other data was incorrect.
+- Core 1 uses `busy_wait_until` and not `sleep_until`. The timer interrupt of `sleep_until` operates on core 0. Thus
+  the display stopped when core 0 stopped.
 - The largest measured use of the stack is 2.5 of 4 KB on core 0 and 0.4 of 4 KB on core 1. The pairing with
   Bluetooth was not part of this measurement.
 
@@ -67,6 +72,6 @@ driver, TinyUSB and mbedTLS. These parts have their own code:
 - **DNS client:** the client of lwIP gives only one address. c-ares needs an operating system with sockets. SPCDNS
   has one developer and the LGPL license.
 - **Settings:** littlefs is a full file system for one small text. The storage of BTstack (TLV) has no advantage,
-  and a change would erase the settings of the clocks.
+  and a change erases the settings of the clocks.
 - **Display drivers and RGB LEDs:** the SDK does not have drivers for the PCA9622 and the APA102.
 - **BOOTSEL button:** the code comes from the official Pico example.

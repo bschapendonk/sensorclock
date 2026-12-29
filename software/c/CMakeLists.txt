@@ -31,6 +31,7 @@ pico_add_extra_outputs(bringup)
 add_executable(clock
     src/clock.c
     src/board.c
+    src/monitor.c
     src/timekeeping.c
     src/display/digits.c
     src/display/display.c

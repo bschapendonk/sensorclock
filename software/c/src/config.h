@@ -77,3 +77,7 @@
 // display shows the remaining seconds.
 #define BUTTON_SHORT_PRESS_MS 2000
 #define BUTTON_LONG_PRESS_MS (10 * 1000)
+
+// The maximum time that an operation on the flash memory waits for core 1. Core 1 can need 3 seconds
+// to repair the display drivers. Refer to board_transfer_begin.
+#define FLASH_TIMEOUT_MS 5000

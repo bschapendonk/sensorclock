@@ -10,7 +10,6 @@
 #include "pico/stdlib.h"
 
 #define POLL_MS 50
-#define FLASH_TIMEOUT_MS 5000
 #define CHIP_SELECT_INDEX 1
 
 static absolute_time_t press_start;

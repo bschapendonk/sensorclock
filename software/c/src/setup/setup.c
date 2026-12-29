@@ -6,8 +6,8 @@
 #include <string.h>
 
 #include "display/preview.h"
-#include "hardware/watchdog.h"
 #include "lwip/ip_addr.h"
+#include "monitor.h"
 #include "network/device_name.h"
 #include "network/network.h"
 #include "network/server_check.h"
@@ -23,7 +23,6 @@
 #define RESTART_DELAY_MS 500
 
 static setup_input_t usb_input;
-static bool watchdog_restart;
 
 // The connection that receives the current answer.
 static setup_output_t current_output;
@@ -217,7 +216,9 @@ static void answer_status(unsigned long number) {
     settings_append(text, sizeof(text), "version", FIRMWARE_VERSION);
     settings_append(text, sizeof(text), "sdk", PICO_SDK_VERSION_STRING);
     settings_append(text, sizeof(text), "built", __DATE__ " " __TIME__);
-    settings_append(text, sizeof(text), "restart", watchdog_restart ? "watchdog" : "normal");
+    const char *stopped = monitor_stopped_part();
+    settings_append(text, sizeof(text), "restart", stopped ? "watchdog" : "normal");
+    if (stopped) settings_append(text, sizeof(text), "stopped", stopped);
 
     network_status_t status;
     network_get_status(&status);
@@ -358,10 +359,6 @@ void setup_input_add(setup_input_t *input, char c, setup_output_t output) {
     }
     // The message can contain the WiFi password. Do not keep it.
     setup_input_reset(input);
-}
-
-void setup_init(void) {
-    watchdog_restart = watchdog_enable_caused_reboot();
 }
 
 void setup_poll(void) {

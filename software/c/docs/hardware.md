@@ -9,16 +9,19 @@ adapter (`picow_adapter.kicad_pcb`), the datasheets and tests on the clock.
 > do this, the Pico sends a signal to U8 when U8 has no power. Disconnect USB before you set the 12 V supply
 > to off.
 
-It is permitted to connect USB while the clock supplies the adapter. Q1 (DMG2305UX, P-channel MOSFET) isolates
+You can connect USB while the clock supplies the adapter. Q1 (DMG2305UX, P-channel MOSFET) isolates
 the two supplies. The gate connects to VBUS, the source to VSYS and the drain to the +5 V rail of the clock.
 
 - When USB is connected, Q1 is off. The body diode of Q1 conducts only from the clock to VSYS. Thus USB cannot
   supply the 5 V rail of the clock. The diode on the Pico prevents a current from VSYS to USB.
 - When USB is not connected, Q1 is on. The clock supplies the Pico.
 
-To make sure that Q1 is correct *(not measured)*, disconnect USB, set the 12 V supply to on and measure the
-voltage between pin 40 (VBUS) of the Pico and ground. It must be approximately 0 V. If it is approximately
-5 V, do not connect USB.
+Do this check to make sure that Q1 is correct *(not measured)*:
+
+1. Disconnect USB.
+2. Set the 12 V supply to on.
+3. Measure the voltage between pin 40 (VBUS) of the Pico and ground. It must be approximately 0 V.
+4. If the voltage is approximately 5 V, do not connect USB.
 
 ## Pins of the adapter
 

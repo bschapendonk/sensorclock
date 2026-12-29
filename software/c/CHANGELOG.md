@@ -8,13 +8,16 @@ the firmware is the git commit. The setup page shows it in "Technical details".
 ### Added
 
 - The setup page shows the git commit, the version of the Pico SDK and the reason of the last start.
-- If the stack of a core is full, the clock restarts. Before, the core could change other data.
+- After an automatic restart, the setup page shows which part of the firmware stopped.
+- If the stack of a core is full, the clock restarts. Before, the core changed other data in this condition.
 
 ### Changed
 
 - The setup page is now in the directory `setup_page/`, with separate files for the style and the scripts.
 - The browser refuses scripts and styles that are in the HTML of the setup page.
+- The display continues if core 0 stops, until the watchdog restarts the clock.
 - The watchdog starts earlier. Thus it also protects the start of the WiFi chip.
+- Three functions with more than 60 lines are now shorter. The clock operates the same.
 - The notes are divided into `NOTES.md`, `CHANGELOG.md` and the files in `docs/`.
 
 ### Fixed

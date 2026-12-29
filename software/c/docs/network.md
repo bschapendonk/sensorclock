@@ -45,8 +45,8 @@ because it uses the next address if the ULA does not answer. A test with an inco
 - The clock keeps an address until its lifetime in DNS ends.
 - Quad9 does not know the names on a local network. For such a name, set the address of the local DNS server.
 - The firmware has its own DNS client (`dns_client.c`, `dns_message.c`), because the client of lwIP gives only the
-  first address of a name. Many DNS servers change the sequence of the addresses. The selection between a ULA and
-  a GUA would then be random.
+  first address of a name. Many DNS servers change the sequence of the addresses. Thus the client
+  of lwIP selects a ULA or a GUA at random.
 
 ## Check of the servers
 

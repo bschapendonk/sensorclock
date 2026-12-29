@@ -63,6 +63,34 @@ static size_t skip_name(const uint8_t *message, size_t length, size_t position) 
     return 0;
 }
 
+// Reads the addresses of the given type. The records start at the given position.
+static void read_records(const uint8_t *message, size_t length, size_t position, uint16_t type, dns_answer_t *answer) {
+    size_t address_size = type == DNS_RRTYPE_AAAA ? 16 : 4;
+    for (int records = get_16(message + 6); records > 0; records--) {
+        // A record has a name, a type, a class, a lifetime, the length of the data and the data.
+        position = skip_name(message, length, position);
+        if (position == 0 || position + 10 > length) {
+            break;
+        }
+        const uint8_t *record = message + position;
+        size_t data_length = get_16(record + 8);
+        position += 10;
+        if (position + data_length > length) {
+            break;
+        }
+        // Ignore other types, for example an alias (CNAME).
+        if (get_16(record) == type && get_16(record + 2) == DNS_RRCLASS_IN && data_length == address_size &&
+            answer->count < DNS_MAX_ADDRESSES) {
+            memcpy(answer->addresses[answer->count++], message + position, address_size);
+            uint32_t lifetime_s = get_32(record + 4);
+            if (lifetime_s < answer->lifetime_s) {
+                answer->lifetime_s = lifetime_s;
+            }
+        }
+        position += data_length;
+    }
+}
+
 dns_message_result_t dns_message_read_answer(const uint8_t *message, size_t length, uint16_t id, const char *name,
                                              uint16_t type, dns_answer_t *answer) {
     static uint8_t question[DNS_MESSAGE_SIZE];
@@ -97,30 +125,6 @@ dns_message_result_t dns_message_read_answer(const uint8_t *message, size_t leng
         return DNS_MESSAGE_ERROR;
     }
 
-    size_t address_size = type == DNS_RRTYPE_AAAA ? 16 : 4;
-    size_t position = question_length;
-    for (int records = get_16(message + 6); records > 0; records--) {
-        // A record has a name, a type, a class, a lifetime, the length of the data and the data.
-        position = skip_name(message, length, position);
-        if (position == 0 || position + 10 > length) {
-            break;
-        }
-        const uint8_t *record = message + position;
-        size_t data_length = get_16(record + 8);
-        position += 10;
-        if (position + data_length > length) {
-            break;
-        }
-        // Ignore other types, for example an alias (CNAME).
-        if (get_16(record) == type && get_16(record + 2) == DNS_RRCLASS_IN && data_length == address_size &&
-            answer->count < DNS_MAX_ADDRESSES) {
-            memcpy(answer->addresses[answer->count++], message + position, address_size);
-            uint32_t lifetime_s = get_32(record + 4);
-            if (lifetime_s < answer->lifetime_s) {
-                answer->lifetime_s = lifetime_s;
-            }
-        }
-        position += data_length;
-    }
+    read_records(message, length, question_length, type, answer);
     return DNS_MESSAGE_CORRECT;
 }

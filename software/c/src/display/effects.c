@@ -105,16 +105,13 @@ static void show_preview(rgb_t leds[RGB_LED_COUNT], const preview_t *preview) {
     }
 }
 
-void effects_update_leds(bool has_time, int hour, bool night, const display_settings_t *settings,
-                         const preview_t *preview, bool bluetooth) {
+// Shows the effect for the condition of the clock.
+static void show_effect(rgb_t leds[RGB_LED_COUNT], bool has_time, int hour, const display_settings_t *settings) {
     // The sequence is WAITING, SYNC_FADE, IDLE. At a full hour, HOUR_RAINBOW starts and
     // then the state is IDLE again.
     static enum { WAITING, SYNC_FADE, HOUR_RAINBOW, IDLE } state = WAITING;
     static uint64_t started_ms;
     static int last_hour;
-
-    rgb_t leds[RGB_LED_COUNT] = {0};
-    uint8_t brightness = night ? settings->led_brightness_night : settings->led_brightness_day;
     uint64_t now_ms = time_us_64() / 1000;
 
     if (has_time && state == WAITING) {
@@ -154,7 +151,14 @@ void effects_update_leds(bool has_time, int hour, bool night, const display_sett
         case IDLE:
             break;
     }
+}
 
+void effects_update_leds(bool has_time, int hour, bool night, const display_settings_t *settings,
+                         const preview_t *preview, bool bluetooth) {
+    rgb_t leds[RGB_LED_COUNT] = {0};
+    uint8_t brightness = night ? settings->led_brightness_night : settings->led_brightness_day;
+
+    show_effect(leds, has_time, hour, settings);
     if (preview->leds_active) {
         show_preview(leds, preview);
         brightness = preview->led_brightness;
@@ -165,7 +169,7 @@ void effects_update_leds(bool has_time, int hour, bool night, const display_sett
 
     // A preview uses all LEDs. Thus do not show Bluetooth during a preview.
     if (bluetooth && !preview->leds_active) {
-        bool on = now_ms / BLUETOOTH_FLASH_MS % 2 == 0;
+        bool on = time_us_64() / 1000 / BLUETOOTH_FLASH_MS % 2 == 0;
         leds[BLUETOOTH_LED] = (rgb_t){.blue = on ? 255 : 0};
         led_brightness[BLUETOOTH_LED] = BLUETOOTH_BRIGHTNESS;
     }

@@ -13,7 +13,8 @@
 #include "setup/settings.h"
 
 // A candidate is a server together with a type of address. The candidates are in the sequence of
-// preference: server 1 with a ULA, with a GUA and with IPv4, then server 2 with the same types.
+// preference. First, there are the three types of server 1: ULA, GUA and IPv4. Then, there are the
+// same types of server 2.
 #define CANDIDATE_COUNT (2 * IP_TYPE_COUNT)
 #define NO_CANDIDATE -1
 
@@ -167,6 +168,41 @@ void ntp_stop(void) {
     pause_count = 0;
 }
 
+// Continues the sync of the active candidate, or starts the next sync.
+static void poll_active(void) {
+    if (lookup_active) {
+        poll_lookup();
+    }
+    // Bit 0 is 1 if the server answered the last request.
+    if (!answered && client_started && (sntp_getreachability(0) & 1)) {
+        answered = true;
+        next_sync = make_timeout_time_ms(is_pool(candidate_server(active)) ? NTP_POOL_SYNC_INTERVAL_MS : NTP_SYNC_INTERVAL_MS);
+        pause_count = 0;
+    }
+
+    if (answered) {
+        if (time_reached(next_sync)) {
+            start_sync();
+        }
+    } else if (active_failed || time_reached(answer_deadline)) {
+        printf("ntp: %s %s (%s)\n", active_failed ? "no address for" : "no answer from", candidate_server(active),
+               ip_type_name(candidate_type(active)));
+        retry_time[active] = make_timeout_time_ms(NTP_PREFERRED_RETRY_MS);
+        stop_active();
+    }
+}
+
+// No server answers. Wait longer each time, because many servers belong to volunteers.
+static void start_pause(void) {
+    uint32_t pause_ms = MIN(NTP_FIRST_PAUSE_MS << MIN(pause_count, 8), NTP_MAX_PAUSE_MS);
+    printf("ntp: no server answers, next try in %lu s\n", (unsigned long)(pause_ms / 1000));
+    for (int i = 0; i < CANDIDATE_COUNT; i++) {
+        retry_time[i] = make_timeout_time_ms(pause_ms);
+    }
+    pausing = true;
+    pause_count++;
+}
+
 void ntp_poll(bool ipv6_ready, bool ipv4_ready) {
     has_ipv6 = ipv6_ready;
     if (!ipv6_ready && !ipv4_ready) {
@@ -177,34 +213,16 @@ void ntp_poll(bool ipv6_ready, bool ipv4_ready) {
     }
 
     if (active != NO_CANDIDATE) {
-        if (lookup_active) {
-            poll_lookup();
-        }
-        // Bit 0 is 1 if the server answered the last request.
-        if (!answered && client_started && (sntp_getreachability(0) & 1)) {
-            answered = true;
-            next_sync = make_timeout_time_ms(is_pool(candidate_server(active)) ? NTP_POOL_SYNC_INTERVAL_MS : NTP_SYNC_INTERVAL_MS);
-            pause_count = 0;
-        }
-
-        if (answered) {
-            if (time_reached(next_sync)) {
-                start_sync();
-            }
-        } else if (active_failed || time_reached(answer_deadline)) {
-            printf("ntp: %s %s (%s)\n", active_failed ? "no address for" : "no answer from", candidate_server(active),
-                   ip_type_name(candidate_type(active)));
-            retry_time[active] = make_timeout_time_ms(NTP_PREFERRED_RETRY_MS);
-            stop_active();
-        }
-        if (active != NO_CANDIDATE && !is_available(active, ipv6_ready, ipv4_ready)) {
-            stop_active();
-        }
+        poll_active();
+    }
+    if (active != NO_CANDIDATE && !is_available(active, ipv6_ready, ipv4_ready)) {
+        stop_active();
     }
 
+    // Find the first candidate that is available and that does not have to wait.
     int best = NO_CANDIDATE;
     bool any_available = false;
-    for (int i = CANDIDATE_COUNT - 1; i >= 0; i--) {
+    for (int i = 0; i < CANDIDATE_COUNT && best == NO_CANDIDATE; i++) {
         if (is_available(i, ipv6_ready, ipv4_ready)) {
             any_available = true;
             if (i == active || time_reached(retry_time[i])) {
@@ -213,19 +231,12 @@ void ntp_poll(bool ipv6_ready, bool ipv4_ready) {
         }
     }
 
-    if (best != NO_CANDIDATE) {
-        if (best != active) {
-            start_candidate(best);
+    if (best == NO_CANDIDATE) {
+        if (any_available && !pausing) {
+            start_pause();
         }
-    } else if (any_available && !pausing) {
-        // No server answers. Wait longer each time, because many servers belong to volunteers.
-        uint32_t pause_ms = MIN(NTP_FIRST_PAUSE_MS << MIN(pause_count, 8), NTP_MAX_PAUSE_MS);
-        printf("ntp: no server answers, next try in %lu s\n", (unsigned long)(pause_ms / 1000));
-        for (int i = 0; i < CANDIDATE_COUNT; i++) {
-            retry_time[i] = make_timeout_time_ms(pause_ms);
-        }
-        pausing = true;
-        pause_count++;
+    } else if (best != active) {
+        start_candidate(best);
     }
 }
 

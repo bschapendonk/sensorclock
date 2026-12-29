@@ -18,6 +18,25 @@ function duration(seconds) {
 /** Changes the signal level in dBm into a text. */
 const signalText = (rssi) => (rssi >= -60 ? 'strong signal' : rssi >= -75 ? 'good signal' : 'weak signal');
 
+/** The text for each part of the firmware. The keys come from monitor.c. */
+const PART_TEXT = {
+  startup: 'the start of the clock',
+  network: 'WiFi or Bluetooth',
+  setup: 'the messages of the setup page',
+  button: 'the button',
+  display: 'the display',
+};
+
+/**
+ * Tells why the clock started.
+ * @param {Object<string, string>} status
+ * @returns {string}
+ */
+function startText(status) {
+  if (status.restart !== 'watchdog') return 'Normal';
+  return `Automatic restart after an error\nThis part stopped: ${PART_TEXT[status.stopped] || 'not known'}`;
+}
+
 /**
  * Shows the answer to the command "status".
  * @param {Object<string, string>} status
@@ -69,8 +88,7 @@ function showStatus(status) {
   if (status.rssi) rows.push(['WiFi signal', `${status.rssi} dBm`]);
   if (status.addresses) rows.push(['Addresses', status.addresses.toLowerCase().split(' ').join('\n')]);
   rows.push(['On since', `${duration(Number(status.uptime))} ago`]);
-  if (status.restart)
-    rows.push(['Last start', status.restart === 'watchdog' ? 'Automatic restart after an error' : 'Normal']);
+  if (status.restart) rows.push(['Last start', startText(status)]);
   if (status.version)
     rows.push([
       'Firmware',

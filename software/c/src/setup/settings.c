@@ -16,8 +16,6 @@
 #define SLOTS_OFFSET (PICO_FLASH_BANK_STORAGE_OFFSET - SLOT_COUNT * FLASH_SECTOR_SIZE)
 // The clocks contain settings at this location. Thus a different SDK must not change it.
 _Static_assert(SLOTS_OFFSET == PICO_FLASH_SIZE_BYTES - 4 * FLASH_SECTOR_SIZE, "The location of the settings changed");
-// Core 1 can need 3 seconds to repair the display drivers. Refer to board_transfer_begin.
-#define FLASH_TIMEOUT_MS 5000
 #define RECORD_MAGIC 0x4B434C43u
 
 // One set of settings in the flash memory. There are two slots. A new record goes into the

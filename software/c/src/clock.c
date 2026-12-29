@@ -13,6 +13,7 @@
 #include "display/preview.h"
 #include "display/rgb_leds.h"
 #include "hardware/watchdog.h"
+#include "monitor.h"
 #include "network/network.h"
 #include "pico/flash.h"
 #include "pico/multicore.h"
@@ -159,8 +160,11 @@ static void display_core(void) {
         }
         show_time();
         display_refreshes++;
+        monitor_core1();
         board_transfer_end();
-        sleep_until(next_refresh);
+        // Do not use sleep_until. Its timer interrupt operates on core 0. Core 1 must also continue when core 0
+        // stops.
+        busy_wait_until(next_refresh);
     }
 }
 
@@ -198,7 +202,7 @@ static void poll_button(void) {
 int main(void) {
     // Start USB first. Thus the serial port is available if a subsequent step fails.
     stdio_init_all();
-    setup_init();
+    monitor_init();
     rgb_leds_init();
     board_init();
     display_init();
@@ -214,6 +218,7 @@ int main(void) {
         tight_loop_contents();
     }
     watchdog_update();
+    monitor_core0(PART_NETWORK);
     network_init();
 
     uint32_t seen_refreshes = display_refreshes;
@@ -225,14 +230,18 @@ int main(void) {
             seen_refreshes = display_refreshes;
             watchdog_update();
         }
+        monitor_core0(PART_NETWORK);
         network_poll();
+        monitor_core0(PART_SETUP);
         setup_poll();
         bluetooth_poll();
+        monitor_core0(PART_BUTTON);
         poll_button();
         if (time_reached(next_status)) {
             next_status = make_timeout_time_ms(STATUS_MS);
             print_status();
         }
+        monitor_core0(PART_NETWORK);
         network_wait_until(make_timeout_time_ms(NETWORK_POLL_MS));
     }
 }
