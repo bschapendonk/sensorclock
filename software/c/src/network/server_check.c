@@ -17,6 +17,7 @@
 #define NTP_MODE_MASK 0x07
 #define NTP_MODE_SERVER 4
 #define NTP_STRATUM_MAX 15
+#define NTP_LEAP_NOT_SYNCHRONIZED 3 // In the first two bits of the message.
 // The positions of two times in an NTP message. The server copies the transmit time of the request
 // to the originate time of the answer.
 #define NTP_ORIGINATE 24
@@ -49,33 +50,24 @@ static void finish_check(check_result_t result) {
     step = STEP_NONE;
 }
 
-// Removes the previous result and starts a new check. Returns false if a check is active.
-static bool prepare_check(const char *new_name) {
-    if (step != STEP_NONE) {
-        return false;
-    }
+// Removes the previous result and starts a new check. If a check is active, it stops.
+static void prepare_check(const char *new_name) {
+    finish_check(CHECK_WAITING);
     memset(&check, 0, sizeof(check));
     snprintf(name, sizeof(name), "%s", new_name);
     attempt = 0;
     step = STEP_START;
-    return true;
 }
 
-bool server_check_start_ntp(const char *server) {
-    if (!prepare_check(server)) {
-        return false;
-    }
+void server_check_start_ntp(const char *server) {
+    prepare_check(server);
     is_dns_check = false;
-    return true;
 }
 
-bool server_check_start_dns(const ip_addr_t *server, const char *new_name) {
-    if (!prepare_check(new_name)) {
-        return false;
-    }
+void server_check_start_dns(const ip_addr_t *server, const char *new_name) {
+    prepare_check(new_name);
     is_dns_check = true;
     dns_server = *server;
-    return true;
 }
 
 // Selects one address of each type from the DNS answers, in the sequence of preference.
@@ -109,7 +101,8 @@ static void receive_time(void *argument, struct udp_pcb *pcb, struct pbuf *packe
         if (item->result == CHECK_WAITING && ip_addr_zoneless_eq(&item->address, address)) {
             // A server with the stratum 0 refuses the request. A server with a high stratum has no time.
             uint8_t stratum = message[1];
-            item->result = stratum >= 1 && stratum <= NTP_STRATUM_MAX ? CHECK_OK : CHECK_REFUSED;
+            bool correct = stratum >= 1 && stratum <= NTP_STRATUM_MAX && message[0] >> 6 != NTP_LEAP_NOT_SYNCHRONIZED;
+            item->result = correct ? CHECK_OK : CHECK_REFUSED;
             item->milliseconds = (int)((time_us_64() - send_us + 500) / 1000);
         }
     }
@@ -240,6 +233,10 @@ void server_check_poll(bool ipv6_ready, bool ipv4_ready) {
         case STEP_NONE:
             break;
     }
+}
+
+uint16_t server_check_port(void) {
+    return ntp_pcb ? ntp_pcb->local_port : 0;
 }
 
 bool server_check_is_active(void) {

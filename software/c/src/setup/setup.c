@@ -21,6 +21,9 @@
 // The maximum time between two characters of one message.
 #define CHARACTER_TIMEOUT_US 5000
 #define RESTART_DELAY_MS 500
+// The setup page sends this character (CAN) first. A previous connection possibly stopped in the middle of a
+// message. The clock must not use the first part of that message.
+#define NEW_CONNECTION 0x18
 
 static setup_input_t usb_input;
 
@@ -246,15 +249,14 @@ static void handle_status(unsigned long number) {
 
 // Starts a search for WiFi networks. The function send_scan_result sends the answer.
 static void handle_scan(unsigned long number) {
-    if (scan_active) {
-        send_error(number, "A scan is already active");
-    } else if (!network_scan_start()) {
+    // If a scan is active for a previous connection, use its results.
+    if (!network_scan_is_active() && !network_scan_start()) {
         send_error(number, "The WiFi chip cannot start a scan");
-    } else {
-        scan_active = true;
-        scan_number = number;
-        scan_output = current_output;
+        return;
     }
+    scan_active = true;
+    scan_number = number;
+    scan_output = current_output;
 }
 
 // Sends the results when the scan is complete.
@@ -279,24 +281,15 @@ static void send_scan_result(void) {
 // Starts the check of a server. The function send_check_result sends the answer.
 static void handle_check(unsigned long number, const char *fields) {
     char server[SETTINGS_SERVER_LENGTH + 1], name[SETTINGS_SERVER_LENGTH + 1];
-    bool started;
-    if (check_active) {
-        send_error(number, "A check is already active");
-        return;
-    }
     if (settings_find_text(fields, "ntp", server, sizeof(server)) && server[0] && is_server(server)) {
-        started = server_check_start_ntp(server);
+        server_check_start_ntp(server);
     } else if (settings_find_text(fields, "dns", server, sizeof(server)) && server[0] && (is_ipv6(server) || is_ipv4(server)) &&
                settings_find_text(fields, "name", name, sizeof(name)) && settings_is_host(name)) {
         ip_addr_t address;
         ipaddr_aton(server, &address);
-        started = server_check_start_dns(&address, name);
+        server_check_start_dns(&address, name);
     } else {
         send_error(number, "This is not a correct address or name");
-        return;
-    }
-    if (!started) {
-        send_error(number, "A check is already active");
         return;
     }
     check_active = true;
@@ -361,7 +354,18 @@ void setup_input_reset(setup_input_t *input) {
     memset(input, 0, sizeof(*input));
 }
 
+// Removes all data of the previous connection.
+static void start_new_connection(setup_input_t *input, setup_output_t output) {
+    setup_input_reset(input);
+    if (scan_output == output) scan_active = false;
+    if (check_output == output) check_active = false;
+}
+
 void setup_input_add(setup_input_t *input, char c, setup_output_t output) {
+    if (c == NEW_CONNECTION) {
+        start_new_connection(input, output);
+        return;
+    }
     if (c != '\n' && c != '\r') {
         if (input->length < sizeof(input->line) - 1) {
             input->line[input->length++] = c;

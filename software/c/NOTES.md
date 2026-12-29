@@ -16,7 +16,7 @@ The steps to build and install the firmware are in the [README](../../README.md)
 
 ## Open tasks
 
-- [ ] Do a test of the setup page in `setup_page/` with the real clock.
+- [ ] Do a test of the setup page in `setup/` with the real clock.
 - [ ] Do a test of the Bluetooth pairing in Windows. The security correction of 2026-12-26 changed this code.
 - [ ] Operate the clock for some days. Then examine "On since" and "Last start" on the setup page. A previous
   version operated for approximately two days, but it did not show automatic restarts.

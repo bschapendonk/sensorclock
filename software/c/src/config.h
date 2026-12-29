@@ -1,7 +1,7 @@
 #pragma once
 
 // This file contains the default settings and the settings that are not in the setup page.
-// The setup page (setup_page/setup.html) changes the settings in the flash memory of the Pico.
+// The setup page (setup/index.html) changes the settings in the flash memory of the Pico.
 
 // These defaults apply only if there are no settings in the flash memory.
 
@@ -30,10 +30,14 @@
 
 // The setup page does not show the settings below.
 
-// The country sets the permitted WiFi channels. Refer to cyw43_country.h in the SDK.
-#define WIFI_COUNTRY CYW43_COUNTRY_NETHERLANDS
+// The WiFi chip permits only the channels 1 to 11 with a European country. An access point can also use
+// the channels 12 and 13. The clock finds these only with the worldwide setting.
+#define WIFI_COUNTRY CYW43_COUNTRY_WORLDWIDE
 // The time between two tries to connect to WiFi.
 #define WIFI_CONNECT_RETRY_MS (30 * 1000)
+
+// A scan for WiFi networks usually takes 3 seconds. After this time, it is not active any more.
+#define WIFI_SCAN_TIMEOUT_MS (15 * 1000)
 
 // The time between two NTP syncs. The minimum is 15 seconds.
 #define NTP_SYNC_INTERVAL_MS (5 * 60 * 1000)
@@ -51,7 +55,7 @@
 // for a short time that a name has no address of a type.
 #define DNS_MAX_LIFETIME_S (24 * 60 * 60)
 #define DNS_NO_ADDRESS_LIFETIME_S 60
-// If a server does not answer for this time, the clock uses the next server.
+// If a server does not give the time in this period, the clock uses the next server.
 #define NTP_ANSWER_TIMEOUT_MS (30 * 1000)
 // After this time, the clock tries a server with a higher preference again.
 #define NTP_PREFERRED_RETRY_MS (60 * 60 * 1000)

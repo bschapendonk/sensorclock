@@ -44,6 +44,7 @@ add_executable(clock
     src/network/dns_servers.c
     src/network/network.c
     src/network/ntp.c
+    src/network/ntp_filter.c
     src/network/server_check.c
     src/setup/button.c
     src/setup/settings.c

@@ -9,6 +9,7 @@
 #include "network/device_name.h"
 #include "network/dns_servers.h"
 #include "network/ntp.h"
+#include "network/ntp_filter.h"
 #include "network/server_check.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
@@ -73,6 +74,16 @@ static void update_addresses(const struct netif *netif) {
         // A link-local address gives no access to a server on a different network.
         ipv6_ready |= usable && !ip6_addr_islinklocal(netif_ip6_addr(netif, i));
     }
+}
+
+int ntp_filter_input(struct pbuf *packet) {
+    uint16_t port;
+    if (!ntp_filter_is_incorrect(packet->payload, packet->len, &port) || port == server_check_port()) {
+        return 0;
+    }
+    printf("ntp: the server does not have the correct time\n");
+    pbuf_free(packet);
+    return 1;
 }
 
 // Returns true if there was no sync for a long time. WiFi can show a connection that
@@ -235,6 +246,7 @@ void network_get_status(network_status_t *status) {
 
 static network_scan_result_t scan_results[SCAN_MAX_RESULTS];
 static size_t scan_count;
+static absolute_time_t scan_deadline;
 
 // The WiFi driver calls this function for each access point that it finds.
 static int scan_callback(void *context, const cyw43_ev_scan_result_t *found) {
@@ -266,11 +278,18 @@ bool network_scan_start(void) {
         return false;
     }
     scan_count = 0;
+    scan_deadline = make_timeout_time_ms(WIFI_SCAN_TIMEOUT_MS);
     cyw43_wifi_scan_options_t options = {0};
     return cyw43_wifi_scan(&cyw43_state, &options, NULL, scan_callback) == 0;
 }
 
 bool network_scan_is_active(void) {
+    // If a scan stops with an error, the WiFi driver does not tell this. Without a time limit, the clock
+    // then never connects again, because it does not connect during a scan.
+    if (chip_started && cyw43_wifi_scan_active(&cyw43_state) && time_reached(scan_deadline)) {
+        printf("wifi: the scan did not stop correctly\n");
+        cyw43_state.wifi_scan_state = 0;
+    }
     return chip_started && cyw43_wifi_scan_active(&cyw43_state);
 }
 

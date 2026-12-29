@@ -29,7 +29,7 @@ Update the documentation together with the code. Write each fact in one location
 * All operations on the flash memory must use `flash_safe_execute`.
 * Do not change the keys in `settings_text.c`. The flash memory of a clock can contain them.
 * Keep the heater of the gas sensor off.
-* Settings of the user are in `src/setup/settings.h` and `setup_page/`. All other settings are in `src/config.h`.
+* Settings of the user are in `src/setup/settings.h` and `setup/`. All other settings are in `src/config.h`.
 * Write the directory in an include, for example `#include "network/ntp.h"`.
 
 ## Setup page
@@ -38,7 +38,7 @@ Update the documentation together with the code. Write each fact in one location
 * Do not put scripts, `style` attributes or `onclick` attributes in the HTML. The browser refuses them.
 * Put a JSDoc block above each function.
 * Format the files:
-  `npx prettier --single-quote --print-width 110 --html-whitespace-sensitivity ignore --write setup_page`
+  `npx prettier --single-quote --print-width 110 --html-whitespace-sensitivity ignore --write setup`
 
 ## Build and test
 
@@ -46,7 +46,7 @@ Update the documentation together with the code. Write each fact in one location
 export PICO_SDK_FETCH_FROM_GIT=on   # Only if PICO_SDK_PATH is not set.
 cmake -S . -B build && cmake --build build --parallel
 
-# The test on the computer. Do this after a change of dns_message.c.
+# The tests on the computer.
 cmake -S tests -B build/tests && cmake --build build/tests && ctest --test-dir build/tests
 ```
 

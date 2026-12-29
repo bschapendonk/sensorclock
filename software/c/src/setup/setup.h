@@ -8,6 +8,8 @@
 // The answer has the same number. All lines of an answer start with "@":
 //   @<number> ok [key=value ...]
 //   @<number> error message=<text>
+// After it connects, the page sends the character CAN (0x18). The clock then removes an incomplete message and
+// does not send the answers for the previous connection.
 // Other lines on the serial port are log text. The setup page does not use them as answers.
 //
 // Commands:

@@ -55,3 +55,8 @@ void timekeeping_get_utc(uint32_t *seconds, uint32_t *microseconds);
 #define SNTP_COMP_ROUNDTRIP 1
 #define SNTP_SET_SYSTEM_TIME_US(sec, us) timekeeping_set_utc(sec, us)
 #define SNTP_GET_SYSTEM_TIME(sec, us) timekeeping_get_utc(&(sec), &(us))
+
+// Examine each packet before lwIP uses it. Refer to ntp_filter.h.
+#define LWIP_HOOK_FILENAME "network/ntp_filter.h"
+#define LWIP_HOOK_IP4_INPUT(packet, netif) ntp_filter_input(packet)
+#define LWIP_HOOK_IP6_INPUT(packet, netif) ntp_filter_input(packet)

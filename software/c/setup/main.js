@@ -53,8 +53,8 @@ async function connect(open) {
 
   newLink = new ClockLink(port);
   try {
-    // An empty line removes the remaining data of an incomplete message.
-    await port.write('\n');
+    // This character (CAN) removes an incomplete message of a previous connection.
+    await port.write('\x18\n');
     for (let attempt = 1; ; attempt++) {
       try {
         saved = await newLink.request('get', {}, { timeout: 2000 });
@@ -81,6 +81,16 @@ async function connect(open) {
 }
 
 /**
+ * Prevents changes while the clock saves the settings. The page then shows the settings of the clock again, and a
+ * new change goes away.
+ * @param {boolean} locked
+ */
+function lockForm(locked) {
+  $('save').disabled = $('undo').disabled = locked;
+  for (const section of $('form').querySelectorAll('section')) section.inert = locked;
+}
+
+/**
  * Sends the changes to the clock.
  * @param {Event} event
  */
@@ -99,7 +109,7 @@ async function save(event) {
     $('wifi_password').focus();
     return;
   }
-  $('save').disabled = $('undo').disabled = true;
+  lockForm(true);
   showNotice('');
   showResult('The clock saves the settings…');
   try {
@@ -115,7 +125,7 @@ async function save(event) {
     if (/time server/.test(error.message)) $('servers').open = true;
     if (/DNS/.test(error.message)) $('dns').open = true;
   }
-  $('save').disabled = $('undo').disabled = false;
+  lockForm(false);
 }
 
 /** Removes the changes that are not saved. */

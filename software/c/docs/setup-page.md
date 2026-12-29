@@ -1,10 +1,13 @@
 # Setup page
 
-Open `setup_page/setup.html` from the disk in Chrome or Edge. The page does not use the internet. Firefox and
+Open `setup/index.html` from the disk in Chrome or Edge. The page does not use the internet. Firefox and
 Safari possibly do not support USB serial. Keep the files of the directory together.
 
 - `src/setup/setup.h` describes the messages between the page and the clock. USB and Bluetooth use the same
   messages. The clock never sends the WiFi password.
+- After it connects, the page sends the character CAN. The clock then removes an incomplete message of a previous
+  connection. Without this, the clock can save a part of a WiFi password.
+- The page does not permit changes while the clock saves the settings.
 - The page can show a brightness or a light effect on the clock without a change of the settings (`preview.c`). A
   preview of the brightness stops after 5 seconds. A light effect stops if the page does not send messages for
   5 seconds.
@@ -56,4 +59,5 @@ These rules come from the guidelines of the Nielsen Norman Group and from WCAG 2
 - The browser refuses scripts and styles in the HTML, and all access to the network (Content Security Policy).
 - The clock has no web server and no update through WiFi. It only sends requests to the network.
 - DNS and NTP have no encryption. A person with access to the network can change the time of the clock.
-- `tests/` contains a test of the code that reads DNS messages. It uses messages with random errors.
+- `tests/` contains tests of the code that reads the settings, the DNS messages and the NTP messages. They use
+  messages with random errors.
