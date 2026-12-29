@@ -12,9 +12,11 @@
 #include "network/network.h"
 #include "network/server_check.h"
 #include "pico/stdlib.h"
+#include "pico/version.h"
 #include "setup/settings.h"
 #include "setup/setup_bluetooth.h"
 #include "timekeeping.h"
+#include "version.h"
 
 // The maximum time between two characters of one message.
 #define CHARACTER_TIMEOUT_US 5000
@@ -212,6 +214,8 @@ static void answer_status(unsigned long number) {
     settings_append(text, sizeof(text), "name", device_name_get());
     append_number(text, sizeof(text), "uptime", (long)(time_us_64() / 1000000));
 
+    settings_append(text, sizeof(text), "version", FIRMWARE_VERSION);
+    settings_append(text, sizeof(text), "sdk", PICO_SDK_VERSION_STRING);
     settings_append(text, sizeof(text), "built", __DATE__ " " __TIME__);
     settings_append(text, sizeof(text), "restart", watchdog_restart ? "watchdog" : "normal");
 

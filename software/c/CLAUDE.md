@@ -15,12 +15,12 @@ results and the open tasks.
 * If you need a tool that is not installed, tell the user.
 * Do not commit private data. This includes the WiFi data and the public IP addresses of the
   network. Private settings are only in the flash memory of the Pico. Do not show the WiFi password.
-* Put the settings of the user in `src/setup/settings.h` and `setup.html`. Put all other settings in
+* Put the settings of the user in `src/setup/settings.h` and `setup_page/`. Put all other settings in
   `src/config.h`.
 
 ## Directories
 
-* `setup.html`: the setup page. The user opens it from the disk.
+* `setup_page/`: the setup page. The user opens `setup.html` from the disk.
 * `src/`: the main program, the board, the time and `config.h`.
 * `src/display/`: the digits (PCA9622), the RGB LEDs (APA102) and the previews.
 * `src/network/`: WiFi, DNS, NTP and the check of the servers.
@@ -38,6 +38,16 @@ results and the open tasks.
 * Do not change the keys in `settings_text.c`. The flash memory of a Pico can contain them.
 * All operations on the flash memory must use `flash_safe_execute`. Refer to `board_transfer_begin`.
 * Keep the heater of the gas sensor off.
+
+## Setup page
+
+* The page must operate from the disk. Thus do not use JavaScript modules, libraries from the internet or
+  a build step.
+* The Content Security Policy permits only the files in the directory. Do not put scripts, `style`
+  attributes or `onclick` attributes in the HTML.
+* Put a documentation block (JSDoc) above each function.
+* Format the files after a change:
+  `npx prettier --single-quote --print-width 110 --html-whitespace-sensitivity ignore --write setup_page`.
 
 ## Build and test
 

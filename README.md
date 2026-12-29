@@ -32,7 +32,7 @@ A Raspberry Pi Pico W can control the clock. It replaces the Raspberry Pi.
 6. Connect the USB cable to the Pico.
 7. Hold the BOOTSEL button of the Pico. Push the reset button on the adapter and release it. Then release the BOOTSEL button.
 8. Copy `build/clock.uf2` to the `RPI-RP2` drive.
-9. Open `setup.html` from the disk in Chrome or Edge.
+9. Open `setup_page/setup.html` from the disk in Chrome or Edge.
 10. Connect to the clock and write the data of your WiFi network and your time servers.
 
 If the Pico SDK is already on your computer, set the environment variable `PICO_SDK_PATH` to its directory. Then `PICO_SDK_FETCH_FROM_GIT` is not necessary.

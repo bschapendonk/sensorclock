@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The page can use only the files in this directory. It cannot use the network. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'"
+    />
+    <title>Clock setup</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Clock setup</h1>
+        <div class="theme" role="group" aria-label="Colors of this page">
+          <button type="button" data-theme-choice="auto">Auto</button>
+          <button type="button" data-theme-choice="light">Light</button>
+          <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+        <button type="button" id="disconnect" class="plain" hidden>Disconnect</button>
+      </header>
+      <p id="notice" class="notice" role="alert" hidden></p>
+
+      <p id="pairing" class="notice info" role="status" hidden>
+        The page connects to the clock. The first time, this computer asks for a PIN. Type the 6 digits that
+        the clock shows.
+      </p>
+
+      <!-- The instructions to connect. The page hides them after the connection. -->
+      <section id="intro">
+        <h2>Connect your clock</h2>
+        <div class="ways">
+          <div class="period">
+            <h3>Bluetooth</h3>
+            <ol>
+              <li>
+                Push the button on the Pico for a short time. The light at the top right of the clock flashes
+                blue.
+              </li>
+              <li>
+                Click the button below and select the clock. Its name is
+                <b>sensorclock</b>
+                with 6 characters, for example “sensorclock-1a2b3c”.
+              </li>
+              <li>
+                The first time, type the PIN that the clock shows. If the computer does not ask for a PIN the
+                first time, do not continue. The device is possibly not your clock.
+              </li>
+            </ol>
+            <button type="button" id="connect_bluetooth" class="primary">Connect with Bluetooth</button>
+            <p class="hint" id="no_bluetooth" hidden>This browser or computer does not have Bluetooth.</p>
+          </div>
+          <div class="period">
+            <h3>USB cable</h3>
+            <ol>
+              <li>Make sure that the clock has power.</li>
+              <li>Connect the USB cable between the clock and this computer.</li>
+              <li>
+                Click the button below and select the clock. Its name contains “USB Serial Device” or “Pico”.
+              </li>
+            </ol>
+            <button type="button" id="connect_usb" class="primary">Connect with USB</button>
+            <p class="hint" id="no_usb" hidden>This browser cannot use USB devices.</p>
+          </div>
+        </div>
+        <p class="hint space-large">Disconnect the USB cable before you remove the power from the clock.</p>
+      </section>
+
+      <!-- The settings. They are visible only with a connection. -->
+      <form id="form" autocomplete="off" hidden>
+        <section>
+          <div id="now">
+            <div id="time">--:--:--</div>
+            <div id="summary" role="status">
+              <p id="time_state"></p>
+              <p id="wifi_state"></p>
+            </div>
+          </div>
+          <details>
+            <summary>Technical details</summary>
+            <dl id="details"></dl>
+            <div id="log" aria-label="Messages from the clock"></div>
+          </details>
+        </section>
+
+        <section>
+          <h2>Brightness</h2>
+          <p class="hint">Move a slider to see the result on the clock.</p>
+          <div class="periods">
+            <div class="period" id="day">
+              <span class="tag" hidden>Now</span>
+              <h3>☀ Day</h3>
+              <p class="hint" id="day_hours"></p>
+              <div class="slider">
+                <label for="brightness_day">
+                  Digits
+                  <output for="brightness_day"></output>
+                </label>
+                <input type="range" id="brightness_day" data-min="1" min="0" max="1000" />
+              </div>
+              <div class="slider">
+                <label for="led_brightness_day">
+                  Lights
+                  <output for="led_brightness_day"></output>
+                </label>
+                <input type="range" id="led_brightness_day" data-min="0" min="0" max="1000" />
+              </div>
+            </div>
+            <div class="period" id="night">
+              <span class="tag" hidden>Now</span>
+              <h3>☾ Night</h3>
+              <div class="hours">
+                <select id="night_begin_hour" aria-label="The night starts at"></select>
+                <span>to</span>
+                <select id="night_end_hour" aria-label="The night stops at"></select>
+              </div>
+              <div class="slider">
+                <label for="brightness_night">
+                  Digits
+                  <output for="brightness_night"></output>
+                </label>
+                <input type="range" id="brightness_night" data-min="0" min="0" max="1000" />
+              </div>
+              <div class="slider">
+                <label for="led_brightness_night">
+                  Lights
+                  <output for="led_brightness_night"></output>
+                </label>
+                <input type="range" id="led_brightness_night" data-min="0" min="0" max="1000" />
+              </div>
+            </div>
+          </div>
+          <p id="shown" class="hint" role="status"></p>
+        </section>
+
+        <section>
+          <h2>Light effects</h2>
+          <p class="hint">Select when the colored lights go on. They are off at all other times.</p>
+          <div class="effect">
+            <input type="checkbox" id="led_hour_effect" />
+            <label for="led_hour_effect">
+              Every hour
+              <span>A moving rainbow for 6 seconds</span>
+              <span class="live">You see this on the clock now</span>
+            </label>
+            <button type="button" data-effect="3" aria-label="Preview: every hour">▶ Preview</button>
+          </div>
+          <div class="effect">
+            <input type="checkbox" id="led_wait_effect" />
+            <label for="led_wait_effect">
+              While the clock has no time
+              <span>Soft blue light, for example after a power failure</span>
+              <span class="live">You see this on the clock now</span>
+            </label>
+            <button type="button" data-effect="1" aria-label="Preview: while the clock has no time">
+              ▶ Preview
+            </button>
+          </div>
+          <div class="effect">
+            <input type="checkbox" id="led_sync_effect" />
+            <label for="led_sync_effect">
+              When the clock gets the time
+              <span>A short green light</span>
+              <span class="live">You see this on the clock now</span>
+            </label>
+            <button type="button" data-effect="2" aria-label="Preview: when the clock gets the time">
+              ▶ Preview
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h2>WiFi</h2>
+          <div class="line" id="wifi_current">
+            <div>
+              <strong id="wifi_name"></strong>
+              <p class="hint" id="wifi_quality"></p>
+            </div>
+            <button type="button" id="wifi_change">Change network</button>
+          </div>
+          <div id="wifi_edit" hidden>
+            <div class="line">
+              <h3>Select a network</h3>
+              <button type="button" class="plain" id="scan">Search again</button>
+            </div>
+            <p class="hint" id="scan_state" role="status"></p>
+            <ul id="networks" hidden></ul>
+            <label for="wifi_ssid">Network name</label>
+            <input type="text" id="wifi_ssid" spellcheck="false" />
+            <div id="password_block">
+              <label for="wifi_password">Password</label>
+              <div class="reveal">
+                <input
+                  type="password"
+                  id="wifi_password"
+                  autocomplete="new-password"
+                  spellcheck="false"
+                  aria-describedby="password_hint"
+                />
+                <button type="button" id="show" title="Show the password" aria-label="Show the password">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path id="slash" d="M3 3l18 18" />
+                  </svg>
+                </button>
+              </div>
+              <p class="hint" id="password_hint"></p>
+            </div>
+            <label for="wifi_security">Security</label>
+            <select id="wifi_security">
+              <option value="1">WPA2 (most networks)</option>
+              <option value="2">WPA2 and WPA3</option>
+              <option value="3">WPA3</option>
+              <option value="0">None (open network)</option>
+            </select>
+            <p class="hint space-small">The clock can use only 2.4 GHz networks.</p>
+            <button type="button" id="wifi_cancel" class="plain space">Keep the current network</button>
+          </div>
+          <details id="dns">
+            <summary>
+              DNS servers
+              <span class="now" id="dns_now"></span>
+            </summary>
+            <p class="hint">DNS finds the address that belongs to a server name.</p>
+            <div class="pair">
+              <div>
+                <label for="dns_ipv6_1">IPv6, first choice</label>
+                <input
+                  type="text"
+                  id="dns_ipv6_1"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="dns_ipv6_1_check"
+                />
+                <ul class="check" id="dns_ipv6_1_check" role="status"></ul>
+              </div>
+              <div>
+                <label for="dns_ipv6_2">IPv6, second choice</label>
+                <input
+                  type="text"
+                  id="dns_ipv6_2"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="dns_ipv6_2_check"
+                />
+                <ul class="check" id="dns_ipv6_2_check" role="status"></ul>
+              </div>
+              <div>
+                <label for="dns_ipv4_1">IPv4, first choice</label>
+                <input
+                  type="text"
+                  id="dns_ipv4_1"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="dns_ipv4_1_check"
+                />
+                <ul class="check" id="dns_ipv4_1_check" role="status"></ul>
+              </div>
+              <div>
+                <label for="dns_ipv4_2">IPv4, second choice</label>
+                <input
+                  type="text"
+                  id="dns_ipv4_2"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="dns_ipv4_2_check"
+                />
+                <ul class="check" id="dns_ipv4_2_check" role="status"></ul>
+              </div>
+            </div>
+            <p class="hint space-small">
+              The clock uses IPv6 first if your network has it. If a name exists only on your own network,
+              type the address of your own DNS server.
+            </p>
+            <button type="button" id="use_quad9" class="plain">Use Quad9</button>
+            <button type="button" class="plain" data-check>Check again</button>
+          </details>
+        </section>
+
+        <section>
+          <h2>Time</h2>
+          <label for="time_zone_name">Time zone</label>
+          <select id="time_zone_name"></select>
+          <div class="line" id="zone_suggestion" hidden>
+            <p class="hint"></p>
+            <button type="button" id="detect">Use this zone</button>
+          </div>
+          <p class="hint space-small">The clock changes to and from summer time automatically.</p>
+          <details id="servers">
+            <summary>
+              Time servers
+              <span class="now" id="servers_now"></span>
+            </summary>
+            <p class="hint">
+              Type a name, an IPv6 address or an IPv4 address. A server on your own network is the best first
+              choice, for example your router. If a name has more than one address, the clock uses the first
+              one in the list that answers.
+            </p>
+            <div class="pair">
+              <div>
+                <label for="ntp_server1">First choice</label>
+                <input
+                  type="text"
+                  id="ntp_server1"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="ntp_server1_check"
+                />
+                <ul class="check" id="ntp_server1_check" role="status"></ul>
+              </div>
+              <div>
+                <label for="ntp_server2">Second choice</label>
+                <input
+                  type="text"
+                  id="ntp_server2"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  aria-describedby="ntp_server2_check"
+                />
+                <ul class="check" id="ntp_server2_check" role="status"></ul>
+              </div>
+            </div>
+            <button type="button" id="use_pool" class="plain">Use public servers (NTP Pool)</button>
+            <button type="button" class="plain" data-check>Check again</button>
+          </details>
+        </section>
+
+        <section>
+          <h2>Factory reset</h2>
+          <div class="line">
+            <p class="hint">
+              Erases all settings from the clock, also the WiFi password. Do this before you give the clock to
+              someone else.
+            </p>
+            <button type="button" id="reset" class="danger">Factory reset…</button>
+          </div>
+        </section>
+
+        <!-- The bar at the bottom of the window. It is visible only when there are changes. -->
+        <div id="bar" hidden>
+          <div>
+            <p id="result" role="status"></p>
+            <button type="button" id="undo">Discard</button>
+            <button type="submit" class="primary" id="save">Save</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- The question before a factory reset. -->
+      <dialog id="reset_dialog" aria-labelledby="reset_title">
+        <h2 id="reset_title">Erase all settings?</h2>
+        <p>
+          The clock forgets the WiFi network, the time zone, the known computers and all other settings. You
+          cannot undo this.
+        </p>
+        <form method="dialog">
+          <button value="cancel" autofocus>Cancel</button>
+          <button value="reset" id="reset_confirm" class="danger solid">Erase all settings</button>
+        </form>
+      </dialog>
+    </main>
+
+    <!-- The sequence is important. These are not modules, because a browser does not permit modules from the disk. -->
+    <script src="time_zones.js"></script>
+    <script src="common.js"></script>
+    <script src="clock_link.js"></script>
+    <script src="connections.js"></script>
+    <script src="form.js"></script>
+    <script src="server_checks.js"></script>
+    <script src="status.js"></script>
+    <script src="previews.js"></script>
+    <script src="wifi.js"></script>
+    <script src="theme.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

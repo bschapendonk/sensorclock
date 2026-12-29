@@ -1,7 +1,7 @@
 #pragma once
 
 // This file contains the default settings and the settings that are not in the setup page.
-// The setup page (setup.html) changes the settings in the flash memory of the Pico.
+// The setup page (setup_page/setup.html) changes the settings in the flash memory of the Pico.
 
 // These defaults apply only if there are no settings in the flash memory.
 

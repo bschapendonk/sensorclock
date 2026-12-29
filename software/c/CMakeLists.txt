@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.13...3.27)
+cmake_minimum_required(VERSION 3.18...3.27)
 
 # The board must be the Pico W, because the clock uses WiFi.
 set(PICO_BOARD pico_w)
@@ -53,7 +53,11 @@ add_executable(clock
 # The code of the SDK also uses these options. It has warnings with -Wextra.
 target_compile_options(clock PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wall>)
 # src/libraries contains the configuration of lwIP and BTstack.
-target_include_directories(clock PRIVATE src src/libraries)
+target_include_directories(clock PRIVATE src src/libraries ${CMAKE_CURRENT_BINARY_DIR}/version)
+# Update version.h at each build.
+add_custom_target(version COMMAND ${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/version/version.h -P version.cmake
+    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR})
+add_dependencies(clock version)
 # The default stack of each core is 2 KB. The functions for text, for the time zone and for the
 # encryption can need more. If a stack is full, the guard stops the core and the watchdog restarts
 # the Pico.

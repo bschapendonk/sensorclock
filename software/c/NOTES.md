@@ -19,7 +19,7 @@ These notes and the comments in the code use Simplified Technical English (ASD-S
 - [x] Do a test of the WiFi chip restart and of the IPv4 server on the clock.
 - [ ] Do a test with the WiFi network off.
 - [ ] Operate the clock continuously for some days.
-- [x] Make a setup page (`setup.html`) that uses USB.
+- [x] Make a setup page (`setup_page/`) that uses USB.
 - [x] Do a test of the setup page with the clock in a browser.
 - [x] Add Bluetooth to the setup page.
 - [x] Do a test of Bluetooth in the browser, with the button and the PIN.
@@ -125,8 +125,11 @@ other parts (2026-12-26):
 The settings of the user are in the flash memory of the Pico. A firmware update does not change them.
 The `.uf2` file does not contain private data.
 
-- `setup.html` changes the settings. It is one file and does not use the internet. Open it from the
-  disk in Chrome or Edge. Firefox and Safari possibly do not support USB serial.
+- `setup_page/setup.html` changes the settings. The page does not use the internet. Open it from the disk in
+  Chrome or Edge. Firefox and Safari possibly do not support USB serial. Keep the files of the directory
+  together.
+- The page is not one file (since 2026-12-29). Thus the browser can refuse all scripts and styles that are
+  in the HTML. The scripts are not modules, because a browser does not permit modules from the disk.
 - `config.h` contains the default settings and the settings that are not in the setup page.
 - The settings are in two flash sectors near the end of the memory (`settings.c`). The firmware
   writes to them alternately. If the power fails during a write operation, the previous settings
@@ -207,9 +210,11 @@ These rules come from the usability guidelines of the Nielsen Norman Group and f
 - The watchdog starts before core 1 and the WiFi chip. Thus it also protects the startup. The maximum time
   on the RP2040 is 8388 ms.
 - `watchdog_enable_caused_reboot` tells if the watchdog caused the last restart. The setup page shows this
-  below "Technical details", together with the build date.
+  below "Technical details".
 - `PICO_FLASH_BANK_STORAGE_OFFSET` gives the location of the Bluetooth data. The settings are directly
   before it. The build stops if a new SDK changes this location.
+- "Technical details" also shows the git commit of the firmware and the version of the SDK. `version.cmake`
+  writes the commit to `version.h` at each build. "-dirty" is for changes that are not in a commit.
 - `picotool info -a clock.uf2` shows the pins, the SDK version and the build date.
 - The largest measured use of the stack is approximately 2.5 of 4 KB on core 0 and 0.4 KB on core 1. The
   pairing with Bluetooth was not part of this measurement.
@@ -284,7 +289,7 @@ There are two programs:
 6. Push the SW1 button on the adapter and release it.
 7. Release the BOOTSEL button.
 8. Copy `build/clock.uf2` or `build/bringup.uf2` to the `RPI-RP2` drive.
-9. If the clock has no settings, open `setup.html` and write the settings to the clock.
+9. If the clock has no settings, open `setup_page/setup.html` and write the settings to the clock.
 
 The development computer uses WSL. Thus the drive and the serial port (a COM port) are in Windows.
 
@@ -529,3 +534,7 @@ The events 1 to 30 occurred on 2026-12-26 and 2026-12-27.
     do not become dark.
 31. Compared the firmware with the documentation of the Pico SDK (2026-12-29). Filled the stack of each core
     intentionally: the Pico restarted, got the time again and showed the correct reason.
+32. Added the git commit and the version of the SDK to the technical details of the setup page.
+33. Divided the setup page into separate files with documentation. A test in Edge with a simulated clock was
+    successful. Images of the old page and the new page are the same, but one button moved some pixels and a
+    dash replaces a colon.

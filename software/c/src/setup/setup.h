@@ -17,7 +17,7 @@
 //   preview  Shows display_brightness=<0 to 255> for some seconds, or shows an LED effect:
 //            effect=<number in preview.h> led_brightness=<0 to 255>. Without a field, the
 //            preview stops. The settings do not change.
-//   status   Returns the time, the condition of the network, the build date and the reason of
+//   status   Returns the time, the condition of the network, the versions and the reason of
 //            the last restart: restart=watchdog or restart=normal.
 //   scan     Returns one "@<number> network ..." line for each WiFi network, then "ok".
 //   check    Examines a server from the clock. The settings do not change.
