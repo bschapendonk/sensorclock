@@ -2,6 +2,7 @@
 
 #include "board.h"
 #include "hardware/spi.h"
+#include "pico/binary_info.h"
 #include "pico/stdlib.h"
 
 #define SPI_BAUDRATE (1000 * 1000)
@@ -48,6 +49,7 @@ static led_frame_t make_led_frame(rgb_t color, uint8_t brightness) {
 }
 
 void rgb_leds_init(void) {
+    bi_decl(bi_2pins_with_func(PIN_SPI_SCK, PIN_SPI_TX, GPIO_FUNC_SPI));
     // The LEDs read the data at the rising edge of the clock. This is the default SPI mode (0).
     spi_init(LED_SPI, SPI_BAUDRATE);
     gpio_set_function(PIN_SPI_SCK, GPIO_FUNC_SPI);

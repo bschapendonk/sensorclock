@@ -2,6 +2,7 @@
 
 #include "hardware/i2c.h"
 #include "hardware/irq.h"
+#include "pico/binary_info.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 
@@ -16,6 +17,11 @@ static void output_low(uint pin) {
 }
 
 void board_init(void) {
+    // "picotool info" shows the names of the pins.
+    bi_decl(bi_2pins_with_func(PIN_I2C_SDA, PIN_I2C_SCL, GPIO_FUNC_I2C));
+    bi_decl(bi_1pin_with_name(PIN_HEATER_ENABLE, "Heater (always off)"));
+    bi_decl(bi_1pin_with_name(PIN_SHDN_3V3_N, "3V3 supply"));
+
     // Set the heater and the 3V3 supply to off.
     output_low(PIN_HEATER_ENABLE);
     output_low(PIN_SHDN_3V3_N);

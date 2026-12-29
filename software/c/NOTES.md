@@ -197,6 +197,23 @@ These rules come from the usability guidelines of the Nielsen Norman Group and f
 - The flash memory contains the WiFi password as plain text. Refer to "Settings".
 - `tests/` contains a test of the code that reads DNS messages. It uses messages with random errors.
 
+## Facts from the documentation of the Pico SDK
+
+- The SDK also sends the text of `printf` to the UART (GP0 and GP1) by default. The UART is slow: an answer
+  to the setup page stopped core 0 for 40 ms. The firmware now uses only USB, and the same answer takes
+  0.8 ms.
+- `PICO_USE_STACK_GUARDS` protects the last 32 bytes of each stack. If a stack is full, the core stops and
+  the watchdog restarts the Pico. The previous firmware would write to other data.
+- The watchdog starts before core 1 and the WiFi chip. Thus it also protects the startup. The maximum time
+  on the RP2040 is 8388 ms.
+- `watchdog_enable_caused_reboot` tells if the watchdog caused the last restart. The setup page shows this
+  below "Technical details", together with the build date.
+- `PICO_FLASH_BANK_STORAGE_OFFSET` gives the location of the Bluetooth data. The settings are directly
+  before it. The build stops if a new SDK changes this location.
+- `picotool info -a clock.uf2` shows the pins, the SDK version and the build date.
+- The largest measured use of the stack is approximately 2.5 of 4 KB on core 0 and 0.4 KB on core 1. The
+  pairing with Bluetooth was not part of this measurement.
+
 ## BOOTSEL button
 
 - Push for less than 2 seconds: set Bluetooth to on or off.
@@ -442,7 +459,7 @@ Do not use these parts of the CircuitPython version again:
 
 ## Log
 
-All these events occurred on 2026-12-26.
+The events 1 to 30 occurred on 2026-12-26 and 2026-12-27.
 
 1. Examined the repository. Compared the pins and the digit table with the schematic.
 2. Wrote the hardware test. The segments agree with the .NET table for 0 to 99, with and without the
@@ -511,3 +528,5 @@ All these events occurred on 2026-12-26.
     option, the same transfer changed it. 20,000 write operations and 5,000 checks showed no errors.
 30. Corrected the rounding of the RGB colors. The mean error is now 0.25 steps (before: 0.52). Weak colors
     do not become dark.
+31. Compared the firmware with the documentation of the Pico SDK (2026-12-29). Filled the stack of each core
+    intentionally: the Pico restarted, got the time again and showed the correct reason.

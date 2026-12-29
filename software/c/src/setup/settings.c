@@ -5,14 +5,17 @@
 
 #include "config.h"
 #include "hardware/flash.h"
+#include "pico/btstack_flash_bank.h"
 #include "pico/flash.h"
 #include "pico/mutex.h"
 #include "pico/stdlib.h"
 
 // The settings are near the end of the flash memory. A firmware update does not write to
-// this area. The last two sectors stay free for the Bluetooth stack.
+// this area. They are directly before the area of the Bluetooth stack.
 #define SLOT_COUNT 2
-#define SLOTS_OFFSET (PICO_FLASH_SIZE_BYTES - 4 * FLASH_SECTOR_SIZE)
+#define SLOTS_OFFSET (PICO_FLASH_BANK_STORAGE_OFFSET - SLOT_COUNT * FLASH_SECTOR_SIZE)
+// The clocks contain settings at this location. Thus a different SDK must not change it.
+_Static_assert(SLOTS_OFFSET == PICO_FLASH_SIZE_BYTES - 4 * FLASH_SECTOR_SIZE, "The location of the settings changed");
 // Core 1 can need 3 seconds to repair the display drivers. Refer to board_transfer_begin.
 #define FLASH_TIMEOUT_MS 5000
 #define RECORD_MAGIC 0x4B434C43u

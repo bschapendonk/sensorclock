@@ -697,6 +697,8 @@ function showStatus(status) {
   if (status.rssi) rows.push(['WiFi signal', `${status.rssi} dBm`]);
   if (status.addresses) rows.push(['Addresses', status.addresses.toLowerCase().split(' ').join('\n')]);
   rows.push(['On since', `${duration(Number(status.uptime))} ago`]);
+  if (status.restart) rows.push(['Last start', status.restart === 'watchdog' ? 'Automatic restart after an error' : 'Normal']);
+  if (status.built) rows.push(['Firmware', `Built on ${status.built}`]);
   $('details').replaceChildren(...rows.flatMap(([name, value]) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = name; dd.textContent = value;

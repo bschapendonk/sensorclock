@@ -17,7 +17,8 @@
 //   preview  Shows display_brightness=<0 to 255> for some seconds, or shows an LED effect:
 //            effect=<number in preview.h> led_brightness=<0 to 255>. Without a field, the
 //            preview stops. The settings do not change.
-//   status   Returns the time and the condition of the network.
+//   status   Returns the time, the condition of the network, the build date and the reason of
+//            the last restart: restart=watchdog or restart=normal.
 //   scan     Returns one "@<number> network ..." line for each WiFi network, then "ok".
 //   check    Examines a server from the clock. The settings do not change.
 //            ntp=<name or address>: returns one "@<number> address ..." line for each type of
@@ -48,6 +49,10 @@ void setup_input_add(setup_input_t *input, char c, setup_output_t output);
 
 // Erases all settings and restarts the network. Returns false if this is not successful.
 bool setup_factory_reset(void);
+
+// Keeps the reason of the last restart for the status. Call this function before watchdog_enable,
+// because watchdog_enable removes this data.
+void setup_init(void);
 
 // Reads the messages from USB serial and answers them. Call this function frequently.
 void setup_poll(void);

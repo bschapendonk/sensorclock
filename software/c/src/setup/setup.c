@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "display/preview.h"
+#include "hardware/watchdog.h"
 #include "lwip/ip_addr.h"
 #include "network/device_name.h"
 #include "network/network.h"
@@ -20,6 +21,7 @@
 #define RESTART_DELAY_MS 500
 
 static setup_input_t usb_input;
+static bool watchdog_restart;
 
 // The connection that receives the current answer.
 static setup_output_t current_output;
@@ -210,6 +212,9 @@ static void answer_status(unsigned long number) {
     settings_append(text, sizeof(text), "name", device_name_get());
     append_number(text, sizeof(text), "uptime", (long)(time_us_64() / 1000000));
 
+    settings_append(text, sizeof(text), "built", __DATE__ " " __TIME__);
+    settings_append(text, sizeof(text), "restart", watchdog_restart ? "watchdog" : "normal");
+
     network_status_t status;
     network_get_status(&status);
     settings_append(text, sizeof(text), "wifi", status.wifi);
@@ -349,6 +354,10 @@ void setup_input_add(setup_input_t *input, char c, setup_output_t output) {
     }
     // The message can contain the WiFi password. Do not keep it.
     setup_input_reset(input);
+}
+
+void setup_init(void) {
+    watchdog_restart = watchdog_enable_caused_reboot();
 }
 
 void setup_poll(void) {

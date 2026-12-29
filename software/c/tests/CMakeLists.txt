@@ -5,10 +5,15 @@ project(sensorclock_tests C)
 set(CMAKE_C_STANDARD 11)
 enable_testing()
 
-if(NOT DEFINED ENV{PICO_SDK_PATH})
-    message(FATAL_ERROR "Set PICO_SDK_PATH to the directory of the Pico SDK")
+# Use the SDK in PICO_SDK_PATH, or the SDK that the build of the firmware got from the internet.
+set(SDK ${CMAKE_CURRENT_LIST_DIR}/../build/_deps/pico_sdk-src)
+if(DEFINED ENV{PICO_SDK_PATH})
+    set(SDK $ENV{PICO_SDK_PATH})
 endif()
-set(LWIP $ENV{PICO_SDK_PATH}/lib/lwip)
+if(NOT EXISTS ${SDK}/lib/lwip)
+    message(FATAL_ERROR "Build the firmware first, or set PICO_SDK_PATH to the directory of the Pico SDK")
+endif()
+set(LWIP ${SDK}/lib/lwip)
 
 add_executable(dns_message_test dns_message_test.c ../src/network/dns_message.c)
 target_include_directories(dns_message_test PRIVATE ../src ${LWIP}/src/include ${LWIP}/contrib/ports/unix/port/include)

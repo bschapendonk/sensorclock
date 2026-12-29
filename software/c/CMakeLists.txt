@@ -23,6 +23,7 @@ add_executable(bringup
 target_compile_options(bringup PRIVATE -Wall -Wextra)
 target_include_directories(bringup PRIVATE src)
 target_link_libraries(bringup pico_stdlib pico_multicore hardware_i2c hardware_spi)
+pico_enable_stdio_uart(bringup 0)
 pico_enable_stdio_usb(bringup 1)
 pico_add_extra_outputs(bringup)
 
@@ -54,8 +55,9 @@ target_compile_options(clock PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wall>)
 # src/libraries contains the configuration of lwIP and BTstack.
 target_include_directories(clock PRIVATE src src/libraries)
 # The default stack of each core is 2 KB. The functions for text, for the time zone and for the
-# encryption can need more.
-target_compile_definitions(clock PRIVATE PICO_CORE1_STACK_SIZE=0x1000 PICO_STACK_SIZE=0x1000)
+# encryption can need more. If a stack is full, the guard stops the core and the watchdog restarts
+# the Pico.
+target_compile_definitions(clock PRIVATE PICO_CORE1_STACK_SIZE=0x1000 PICO_STACK_SIZE=0x1000 PICO_USE_STACK_GUARDS=1)
 target_link_libraries(clock
     pico_stdlib
     pico_multicore
@@ -71,5 +73,7 @@ target_link_libraries(clock
     pico_rand
 )
 pico_btstack_make_gatt_header(clock PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src/setup/bluetooth_service.gatt)
+# The UART is slow and its pins do not connect to the clock. Use only USB.
+pico_enable_stdio_uart(clock 0)
 pico_enable_stdio_usb(clock 1)
 pico_add_extra_outputs(clock)

@@ -28,7 +28,7 @@
 #define REPAIR_MS 5000     // Time between two checks when a repair was not successful.
 #define STATUS_MS 10000    // Time between two status lines on USB serial.
 #define NETWORK_POLL_MS 20 // Maximum time between two calls of network_poll.
-#define WATCHDOG_MS 8000   // The hardware maximum is approximately 8.3 seconds.
+#define WATCHDOG_MS 8000   // The hardware maximum is 8388 ms.
 
 // The time without power that resets the display drivers.
 #define POWER_OFF_MS 3000
@@ -198,20 +198,24 @@ static void poll_button(void) {
 int main(void) {
     // Start USB first. Thus the serial port is available if a subsequent step fails.
     stdio_init_all();
+    setup_init();
     rgb_leds_init();
     board_init();
     display_init();
     settings_init();
     timekeeping_set_time_zone(settings_get()->time_zone);
+    // Start the watchdog before the steps that can stop. Core 1 needs 3 seconds if it must restart the
+    // 3V3 supply.
+    watchdog_enable(WATCHDOG_MS, true);
     // From this point, only core 1 uses the display and the RGB LEDs.
     multicore_launch_core1(display_core);
     // An operation on the flash memory is possible only after the start of core 1.
     while (display_refreshes == 0) {
         tight_loop_contents();
     }
+    watchdog_update();
     network_init();
 
-    watchdog_enable(WATCHDOG_MS, true);
     uint32_t seen_refreshes = display_refreshes;
     absolute_time_t next_status = get_absolute_time();
     while (true) {

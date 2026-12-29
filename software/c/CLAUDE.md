@@ -42,6 +42,7 @@ results and the open tasks.
 ## Build and test
 
 * Build: `cmake -S . -B build && make -C build`
+  If the SDK is not installed, set `PICO_SDK_FETCH_FROM_GIT=on` first. CMake then gets the SDK.
 * Test on the computer: `cmake -S tests -B build/tests && make -C build/tests && ctest --test-dir build/tests`.
   Do this after a change of `dns_message.c`.
 * Smart App Control is active on the computer. Do not compile programs for Windows. Use PowerShell scripts.
