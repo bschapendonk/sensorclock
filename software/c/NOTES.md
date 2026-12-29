@@ -452,8 +452,7 @@ Do not use these parts of the CircuitPython version again:
 ## References
 
 - Schematic of the clock: `hardware/pdf/sensorclock.pdf`
-- Datasheet of the PCA9622: the link in `README.md` does not operate. A copy is available at
-  <https://web.archive.org/web/2020/https://www.nxp.com/docs/en/data-sheet/PCA9622.pdf>.
+- Datasheet of the PCA9622: the link in `README.md` is a copy, because the page of NXP does not operate.
 - Datasheet of the APA102C: <https://cdn-shop.adafruit.com/datasheets/APA102.pdf>
 - Reference code: `software/cs/dotnet/SensorClock/Workers/ClockWorker.cs`
 

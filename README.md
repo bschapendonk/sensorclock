@@ -24,16 +24,18 @@ A Raspberry Pi Pico W can control the clock. It replaces the Raspberry Pi.
 
 **CAUTION: If the adapter is on the clock, set the 12 V supply to on before you connect USB. Disconnect USB before you set the 12 V supply to off.**
 
-1. Install the Pico SDK.
-2. Set the environment variable `PICO_SDK_PATH` to the directory of the Pico SDK.
-3. Go to the directory `software/c`.
-4. Run `cmake -S . -B build && make -C build`.
+1. Install the tools. On Ubuntu: `sudo apt install build-essential cmake git python3 gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib`.
+2. Go to the directory `software/c`.
+3. Run `PICO_SDK_FETCH_FROM_GIT=on cmake -S . -B build`. CMake gets the Pico SDK from the internet.
+4. Run `cmake --build build --parallel`.
 5. Set the 12 V supply of the clock to on.
 6. Connect the USB cable to the Pico.
 7. Hold the BOOTSEL button of the Pico. Push the reset button on the adapter and release it. Then release the BOOTSEL button.
 8. Copy `build/clock.uf2` to the `RPI-RP2` drive.
 9. Open `setup.html` from the disk in Chrome or Edge.
 10. Connect to the clock and write the data of your WiFi network and your time servers.
+
+If the Pico SDK is already on your computer, set the environment variable `PICO_SDK_PATH` to its directory. Then `PICO_SDK_FETCH_FROM_GIT` is not necessary.
 
 ## things learned / improvements / mistakes
 * U2 has an invalid I2C address
@@ -57,7 +59,7 @@ A Raspberry Pi Pico W can control the clock. It replaces the Raspberry Pi.
 * APA102C [http://www.adafruit.com/datasheets/APA102.pdf]
 
 ### clock
-* PCA9622 [http://www.nxp.com/documents/data_sheet/PCA9622.pdf]
+* PCA9622 [https://web.archive.org/web/20200924061255/https://www.nxp.com/docs/en/data-sheet/PCA9622.pdf]
 * SA23-11SRWA [http://www.kingbrightusa.com/images/catalog/spec/SA23-11SRWA.pdf]
 
 ### sensors
